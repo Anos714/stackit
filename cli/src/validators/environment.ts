@@ -46,7 +46,7 @@ async function commandExists(cmd: string): Promise<boolean> {
 }
 
 async function rawVersion(cmd: string): Promise<string> {
-  const args = cmd === "go" ? ["version"] : ["--version"];
+  const args = cmd === "go" ? ["version"] : cmd === "java" ? ["-version"] : ["--version"];
   const { stdout, stderr } = await execFileAsync(cmd, args);
   return (stdout || stderr).trim();
 }

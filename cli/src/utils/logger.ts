@@ -42,6 +42,16 @@ export function nextSteps(targetDir: string, pm: string, install: boolean, stack
     return;
   }
 
+  if (stack === "spring-boot") {
+    console.log(`  ${pc.dim("$")} ${pc.bold("docker compose up -d")}  ${pc.dim("# Postgres on :5432")}`);
+    if (!install) {
+      const cmd = pm === "npm" ? "npm install" : `${pm} install`;
+      console.log(`  ${pc.dim("$")} ${pc.bold(`${cmd} && cd client && ${cmd} && cd ..`)}`);
+    }
+    console.log(`  ${pc.dim("$")} ${pc.bold(`${pm} run dev`)}  ${pc.dim("# Spring Boot :5000 + Next.js :3000 (needs mvn)")}`);
+    return;
+  }
+
   if (stack === "expo-api") {
     console.log(`  ${pc.dim("$")} ${pc.bold("cp .env.example server/.env && cp mobile/.env.example mobile/.env")}`);
     console.log(`  ${pc.dim("$")} ${pc.bold("docker compose up -d")}  ${pc.dim("# Postgres on :5432")}`);

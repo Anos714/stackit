@@ -18,7 +18,7 @@ function opts(over: Partial<ProjectOptions> = {}): ProjectOptions {
 }
 
 describe("stack registry", () => {
-  test("ships ten stacks", () => {
+  test("ships eleven stacks", () => {
     expect(STACK_IDS).toEqual([
       "mern",
       "pern",
@@ -30,6 +30,7 @@ describe("stack registry", () => {
       "go-chi-sqlc",
       "axum-sqlx",
       "expo-api",
+      "spring-boot",
     ]);
   });
 
@@ -367,6 +368,27 @@ describe("buildFileMap", () => {
     expect(files["docker-compose.yml"]).toContain("127.0.0.1:5432:5432");
   });
 
+  test("spring-boot emits java 21 api with flyway, rbac, swagger, mockmvc test and shared client", () => {
+    const files = buildFileMap(opts({ stack: "spring-boot", language: "java", runtime: "java", packageManager: "npm" }));
+    const keys = Object.keys(files);
+    for (const f of [
+      "server/pom.xml",
+      "server/src/main/resources/application.yml",
+      "server/src/main/resources/db/migration/V1__initial_schema.sql",
+      "server/src/main/java/com/example/api/security/SecurityConfig.java",
+      "server/src/main/java/com/example/api/service/AuthService.java",
+      "server/src/main/java/com/example/api/web/UsersController.java",
+      "server/src/test/java/com/example/api/AuthFlowTest.java",
+      "server/Dockerfile",
+      "client/app/page.tsx",
+      "docker-compose.yml",
+    ]) {
+      expect(keys).toContain(f);
+    }
+    expect(files["server/src/main/java/com/example/api/web/UsersController.java"]).toContain("hasRole('ADMIN')");
+    expect(files["server/src/main/java/com/example/api/repository/RefreshTokenRepository.java"]).toContain("AND t.revoked = false");
+  });
+
   test("security and reliability invariants across templates", () => {
     for (const stack of STACK_IDS) {
       const o =
@@ -374,11 +396,13 @@ describe("buildFileMap", () => {
           ? opts({ stack, language: "go", runtime: "go", packageManager: "npm" })
           : stack === "axum-sqlx"
             ? opts({ stack, language: "rust", runtime: "rust", packageManager: "npm" })
-            : stack === "fastapi"
-              ? opts({ stack, language: "python", runtime: "python", packageManager: "npm" })
-              : stack === "elysia-drizzle" || stack === "expo-api"
-                ? opts({ stack, language: "typescript", runtime: "bun", packageManager: "bun" })
-                : opts({ stack, packageManager: "bun" });
+            : stack === "spring-boot"
+              ? opts({ stack, language: "java", runtime: "java", packageManager: "npm" })
+              : stack === "fastapi"
+                ? opts({ stack, language: "python", runtime: "python", packageManager: "npm" })
+                : stack === "elysia-drizzle" || stack === "expo-api"
+                  ? opts({ stack, language: "typescript", runtime: "bun", packageManager: "bun" })
+                  : opts({ stack, packageManager: "bun" });
       const files = buildFileMap(o);
       expect(files["README.md"], `${stack}: README should not use --prefix`).not.toContain("--prefix");
       expect(files["docker-compose.yml"], `${stack}: DB port bound to localhost`).toContain("127.0.0.1:");
