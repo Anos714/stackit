@@ -9,11 +9,12 @@ export type StackId =
   | "go-chi-sqlc"
   | "axum-sqlx"
   | "expo-api"
-  | "spring-boot";
+  | "spring-boot"
+  | "laravel";
 
-export type Language = "typescript" | "javascript" | "go" | "python" | "rust" | "java";
+export type Language = "typescript" | "javascript" | "go" | "python" | "rust" | "java" | "php";
 
-export type Runtime = "node" | "bun" | "go" | "python" | "rust" | "java";
+export type Runtime = "node" | "bun" | "go" | "python" | "rust" | "java" | "php";
 
 export type PackageManager = "npm" | "pnpm" | "yarn" | "bun";
 
@@ -39,7 +40,7 @@ export interface StackDef {
   label: string;
   description: string;
   frontend: "vite-react" | "nextjs" | "expo";
-  backend: "express" | "hono" | "fiber" | "fastapi" | "nestjs" | "elysia" | "chi" | "axum" | "spring";
+  backend: "express" | "hono" | "fiber" | "fastapi" | "nestjs" | "elysia" | "chi" | "axum" | "spring" | "laravel";
   database: "mongodb" | "postgres" | "none";
   languages: readonly Language[];
   runtimes: readonly Runtime[];
