@@ -18,14 +18,22 @@ bunx create-stackit-app@latest create my-app --stack mern -y
 
 ## Stacks
 
-| id | frontend | backend | database |
-| -- | -------- | ------- | -------- |
-| `mern` | Vite + React | Express | MongoDB |
-| `pern` | Vite + React | Express | PostgreSQL |
-| `hono-pg` | Vite + React | Hono | PostgreSQL |
-| `go-fiber` | Vite + React | Go Fiber | Postgres-ready |
-| `fastapi` | Next.js (App Router) | FastAPI + SQLAlchemy 2 | PostgreSQL |
-| `nestjs` | Next.js (App Router) | NestJS + TypeORM | PostgreSQL |
+| id | frontend | backend | database | highlights |
+| -- | -------- | ------- | -------- | ---------- |
+| `mern` | Vite + React | Express | MongoDB | layered starter |
+| `pern` | Vite + React | Express | PostgreSQL | layered starter |
+| `hono-pg` | Vite + React | Hono | PostgreSQL | Bun / Node edge-ready |
+| `go-fiber` | Vite + React | Go Fiber | Postgres-ready | demo in-memory fallback |
+| `fastapi` | Next.js (App Router) | FastAPI + SQLAlchemy 2 | PostgreSQL | real auth, Alembic, pytest |
+| `nestjs` | Next.js (App Router) | NestJS + TypeORM | PostgreSQL | real auth, migrations, Jest e2e |
+| `elysia-drizzle` | Next.js (App Router) | Elysia (Bun) + Drizzle | PostgreSQL | real auth, Swagger, rate limit |
+| `go-chi-sqlc` | Next.js (App Router) | Go `chi` + `pgx` + `sqlc` | PostgreSQL | real auth, `goose`, `slog`, graceful shutdown |
+| `axum-sqlx` | Next.js (App Router) | Rust Axum + SQLx | PostgreSQL | real auth, tracing, security headers |
+| `expo-api` | Expo (React Native) | Hono + Drizzle | PostgreSQL | `expo-secure-store` mobile auth |
+| `spring-boot` | Next.js (App Router) | Spring Boot 3 (Java 21) | PostgreSQL | real auth, Flyway, **RBAC**, Swagger |
+| `laravel` | Next.js (App Router) | Laravel 12 API | PostgreSQL | JWT rotation, **Mailpit**, Form Requests |
+| `dotnet-nextjs` | Next.js (App Router) | ASP.NET Core 9 Minimal APIs | PostgreSQL | EF Core, **Scalar OpenAPI**, xUnit |
+| `rails-nextjs` | Next.js (App Router) | Rails 8 API | PostgreSQL | **Solid Queue**, JWT rotation, RSpec |
 
 `fastapi` and `nestjs` are the deepest templates: argon2 hashing, JWT access +
 refresh tokens (rotated and revoked), a protected `/api/auth/me`, migrations,
@@ -99,7 +107,7 @@ bun run dev    # http://localhost:3000  ( / + /docs )
 
 | Where | Command | What |
 | ----- | ------- | ---- |
-| `cli/` | `bun test` | 21 tests: validators + scaffold file-maps for all six stacks |
+| `cli/` | `bun test` | 30 tests: validators + scaffold & security invariants for all 14 stacks |
 | `cli/` | `bunx tsc --noEmit` | typecheck |
 | `cli/` | `bun run build` | compile to `cli/dist/stackit.js` |
 | `frontend/` | `bun run dev` / `bun run build` | site dev / production build |
