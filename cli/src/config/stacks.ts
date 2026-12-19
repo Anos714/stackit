@@ -131,6 +131,22 @@ export const STACKS: Record<StackId, StackDef> = {
       { tool: "node", minVersion: "20.0.0", hint: "https://nodejs.org — needed for the Next.js frontend" },
     ],
   },
+  "axum-sqlx": {
+    id: "axum-sqlx",
+    label: "Rust Axum + SQLx",
+    description: "Next.js (App Router) + Axum + SQLx + Postgres, with real auth & tracing",
+    frontend: "nextjs",
+    backend: "axum",
+    database: "postgres",
+    languages: ["rust"] as const,
+    runtimes: ["rust"] as const,
+    packageManagers: ALL_PM,
+    defaultRuntime: "rust",
+    requirements: [
+      { tool: "cargo", minVersion: "1.80.0", hint: "https://rustup.rs — Rust toolchain >= 1.80" },
+      { tool: "node", minVersion: "20.0.0", hint: "https://nodejs.org — needed for the Next.js frontend" },
+    ],
+  },
 } as const;
 
 export const STACK_IDS = Object.keys(STACKS) as StackId[];

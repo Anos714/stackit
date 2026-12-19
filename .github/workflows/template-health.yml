@@ -138,6 +138,10 @@ jobs:
             args: "--stack go-chi-sqlc --pm npm"
             kind: go-chi
             runner: npm
+          - name: axum-sqlx
+            args: "--stack axum-sqlx --pm npm"
+            kind: axum
+            runner: npm
 
     steps:
       - uses: actions/download-artifact@v4
@@ -154,6 +158,11 @@ jobs:
         uses: actions/setup-go@v5
         with:
           go-version: "1.24"
+
+      - if: matrix.kind == 'axum'
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
 
       - if: matrix.kind == 'python'
         uses: actions/setup-python@v5
@@ -235,6 +244,15 @@ jobs:
           npm run lint
           npm run test
           npm run build
+
+      - name: Verify Rust Axum + SQLx stack
+        if: matrix.kind == 'axum'
+        working-directory: ${{ runner.temp }}/smoke/demo
+        shell: bash
+        run: |
+          npm run lint
+          npm run test
+          (cd client && npm run build)
 
   report:
     name: Track scheduled template rot

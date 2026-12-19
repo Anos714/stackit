@@ -6,7 +6,7 @@ export function buildProgram(): Command {
   const program = new Command();
   program
     .name("stackit")
-    .description("Opinionated full-stack scaffolder — MERN, PERN, Hono, Go (Fiber/chi), FastAPI, NestJS, Elysia")
+    .description("Opinionated full-stack scaffolder — MERN, PERN, Hono, Go, FastAPI, NestJS, Elysia, Rust Axum")
     .version(pkg.version);
   program.addCommand(createCommand);
   return program;
