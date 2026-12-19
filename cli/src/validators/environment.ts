@@ -119,6 +119,18 @@ export async function validateEnvironment(options: ProjectOptions): Promise<stri
     const w = await warnTool("npm", "0.0.0");
     if (w) warnings.push(`Frontend install needs npm: ${w}`);
   }
+  if (options.stack === "spring-boot") {
+    const w = await warnTool("mvn", "0.0.0");
+    if (w) warnings.push(`Backend build/dev needs Maven: ${w}`);
+  }
+  if (options.stack === "laravel") {
+    const w = await warnTool("composer", "0.0.0");
+    if (w) warnings.push(`Backend install needs Composer: ${w}`);
+  }
+  if (options.stack === "rails-nextjs") {
+    const w = await warnTool("bundle", "0.0.0");
+    if (w) warnings.push(`Backend install needs Bundler: ${w}`);
+  }
 
   // 4. git — warning only.
   if (options.git) {
