@@ -147,6 +147,22 @@ export const STACKS: Record<StackId, StackDef> = {
       { tool: "node", minVersion: "20.0.0", hint: "https://nodejs.org — needed for the Next.js frontend" },
     ],
   },
+  "expo-api": {
+    id: "expo-api",
+    label: "Expo + Hono API",
+    description: "React Native (Expo) mobile app + Hono/Drizzle API + Postgres, with SecureStore auth",
+    frontend: "expo",
+    backend: "hono",
+    database: "postgres",
+    languages: ["typescript"] as const,
+    runtimes: ["bun"] as const,
+    packageManagers: ["bun"] as const,
+    defaultRuntime: "bun",
+    requirements: [
+      { tool: "bun", minVersion: "1.2.0", hint: "https://bun.sh — >= 1.2" },
+      { tool: "node", minVersion: "20.0.0", hint: "https://nodejs.org — needed for Expo Metro bundler" },
+    ],
+  },
 } as const;
 
 export const STACK_IDS = Object.keys(STACKS) as StackId[];

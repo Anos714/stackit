@@ -42,6 +42,16 @@ export function nextSteps(targetDir: string, pm: string, install: boolean, stack
     return;
   }
 
+  if (stack === "expo-api") {
+    console.log(`  ${pc.dim("$")} ${pc.bold("cp .env.example server/.env && cp mobile/.env.example mobile/.env")}`);
+    console.log(`  ${pc.dim("$")} ${pc.bold("docker compose up -d")}  ${pc.dim("# Postgres on :5432")}`);
+    if (!install) {
+      console.log(`  ${pc.dim("$")} ${pc.bold(`${pm} install && cd mobile && ${pm} install && cd ../server && ${pm} install && cd ..`)}`);
+    }
+    console.log(`  ${pc.dim("$")} ${pc.bold(`${pm} run dev`)}  ${pc.dim("# Hono :5000 + Expo Metro")}`);
+    return;
+  }
+
   if (stack === "axum-sqlx") {
     console.log(`  ${pc.dim("$")} ${pc.bold("cp .env.example server/.env")}`);
     console.log(`  ${pc.dim("$")} ${pc.bold("docker compose up -d")}  ${pc.dim("# Postgres on :5432")}`);

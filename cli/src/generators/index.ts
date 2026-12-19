@@ -26,6 +26,12 @@ import {
   elysiaRootPackageJson,
 } from "./elysia.ts";
 import {
+  EXPO_GITIGNORE_EXTRA,
+  expoFiles,
+  expoReadme,
+  expoRootPackageJson,
+} from "./expo.ts";
+import {
   GOCHI_GITIGNORE_EXTRA,
   goChiFiles,
   goChiReadme,
@@ -127,6 +133,17 @@ export function buildFileMap(o: ProjectOptions): FileMap {
     };
   }
 
+  if (o.stack === "expo-api") {
+    const files = expoFiles(o);
+    return {
+      [`package.json`]: expoRootPackageJson(o),
+      [`.gitignore`]: ROOT_GITIGNORE + "\n" + EXPO_GITIGNORE_EXTRA,
+      [`README.md`]: expoReadme(o),
+      [`.env.example`]: files[`server/.env.example`] as string,
+      ...files,
+    };
+  }
+
   const backendLabel = stack.backend === "express" ? "Express" : "Hono";
   const dbLabel = stack.database === "mongodb" ? "MongoDB" : "PostgreSQL";
   const backendFiles = stack.backend === "express"
@@ -159,6 +176,16 @@ async function installDeps(o: ProjectOptions, dir: string): Promise<void> {
     if (tidy.code !== 0) throw new Error("go mod tidy failed in server/");
     const npmInstall = await run("npm", ["install", "--no-audit", "--no-fund"], `${dir}/client`);
     if (npmInstall.code !== 0) throw new Error("npm install failed in client/");
+    return;
+  }
+
+  if (o.stack === "expo-api") {
+    const pm = o.packageManager;
+    for (const sub of ["", "mobile", "server"]) {
+      const cwd = sub ? `${dir}/${sub}` : dir;
+      const { code } = await run(pm, installArgs(pm), cwd);
+      if (code !== 0) throw new Error(`${pm} install failed in ${sub || "root"}/`);
+    }
     return;
   }
 
