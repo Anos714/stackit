@@ -513,12 +513,13 @@ async def rotate_refresh_token(db: AsyncSession, token: str) -> TokenPair:
         raise AuthError("User not found or inactive", 401)
 
     # Atomic conditional revocation prevents concurrent refresh-token replay.
-    result = await db.execute(
+    revoked_id = await db.scalar(
         update(RefreshToken)
         .where(RefreshToken.id == stored.id, RefreshToken.revoked.is_(False))
         .values(revoked=True)
+        .returning(RefreshToken.id)
     )
-    if result.rowcount != 1:
+    if revoked_id is None:
         await db.rollback()
         raise AuthError("Refresh token has been revoked", 401)
 
@@ -675,7 +676,7 @@ async def me(current_user: CurrentUser) -> User:
 const USERS_ROUTE_PY = `from collections.abc import Sequence
 
 from fastapi import APIRouter
-from sqlalchemy import select, update
+from sqlalchemy import select
 
 from app.api.deps import CurrentUser, DbSession
 from app.models.user import User
