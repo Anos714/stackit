@@ -4,6 +4,7 @@
 [![npm downloads](https://img.shields.io/npm/dm/create-stackit-app.svg)](https://www.npmjs.com/package/create-stackit-app)
 [![license](https://img.shields.io/npm/l/create-stackit-app.svg)](LICENSE)
 [![site](https://img.shields.io/badge/site-stackitcli.vercel.app-bef264?labelColor=09090b)](https://stackitcli.vercel.app)
+[![Template Health](https://github.com/Anos714/stackit/actions/workflows/template-health.yml/badge.svg)](https://github.com/Anos714/stackit/actions/workflows/template-health.yml)
 
 Opinionated full-stack project scaffolder. Like `create-next-app`, but you pick the
 whole stack — **MERN, PERN, React + Hono + Postgres, Go + Fiber, FastAPI + Next.js,

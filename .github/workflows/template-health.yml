@@ -1,0 +1,296 @@
+name: Template Health
+
+on:
+  schedule:
+    - cron: "0 6 * * 1" # Weekly: Mondays at 06:00 UTC
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "cli/**"
+      - "frontend/**"
+      - ".github/workflows/template-health.yml"
+  pull_request:
+    paths:
+      - "cli/**"
+      - "frontend/**"
+      - ".github/workflows/template-health.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: template-health-${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: ${{ github.event_name != 'schedule' }}
+
+jobs:
+  cli:
+    name: CLI (test, typecheck, build)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install CLI dependencies
+        working-directory: cli
+        run: bun install --frozen-lockfile
+
+      - name: Test CLI
+        working-directory: cli
+        run: bun test
+
+      - name: Typecheck CLI
+        working-directory: cli
+        run: bunx tsc --noEmit
+
+      - name: Build CLI
+        working-directory: cli
+        run: bun run build
+
+      - name: Smoke-test CLI binary under Node 22
+        run: |
+          node cli/dist/stackit.js --version
+          node cli/dist/stackit.js --help
+          node cli/dist/stackit.js create --help
+
+      - name: Upload built CLI
+        uses: actions/upload-artifact@v4
+        with:
+          name: stackit-cli
+          path: cli/dist/stackit.js
+          retention-days: 1
+
+  frontend:
+    name: Frontend (lint, typecheck, build)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: bun install --frozen-lockfile
+
+      - name: Lint frontend
+        working-directory: frontend
+        run: bun run lint
+
+      - name: Typecheck frontend
+        working-directory: frontend
+        run: bunx tsc --noEmit --incremental false
+
+      - name: Build frontend
+        working-directory: frontend
+        run: bun run build
+
+  scaffold:
+    name: Scaffold (${{ matrix.name }})
+    needs: cli
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: mern-ts-bun
+            args: "--stack mern --language typescript --runtime bun --pm bun"
+            kind: node
+            runner: bun
+          - name: mern-js-node
+            args: "--stack mern --language javascript --runtime node --pm npm"
+            kind: node
+            runner: npm
+          - name: pern-ts-node
+            args: "--stack pern --language typescript --runtime node --pm npm"
+            kind: node
+            runner: npm
+          - name: hono-pg-bun
+            args: "--stack hono-pg --language typescript --runtime bun --pm bun"
+            kind: node
+            runner: bun
+          - name: hono-pg-node
+            args: "--stack hono-pg --language typescript --runtime node --pm npm"
+            kind: node
+            runner: npm
+          - name: go-fiber
+            args: "--stack go-fiber"
+            kind: go
+            runner: npm
+          - name: fastapi
+            args: "--stack fastapi --pm npm"
+            kind: python
+            runner: npm
+          - name: nestjs-npm
+            args: "--stack nestjs --pm npm"
+            kind: nest
+            runner: npm
+          - name: nestjs-pnpm
+            args: "--stack nestjs --pm pnpm"
+            kind: nest
+            runner: pnpm
+
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: stackit-cli
+          path: ${{ runner.temp }}/cli
+
+      - uses: oven-sh/setup-bun@v2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - if: matrix.kind == 'go'
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.24"
+
+      - if: matrix.kind == 'python'
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - if: matrix.kind == 'python'
+        uses: astral-sh/setup-uv@v5
+
+      - if: matrix.runner == 'pnpm'
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - name: Scaffold ${{ matrix.name }}
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/smoke"
+          cd "$RUNNER_TEMP/smoke"
+          node "$RUNNER_TEMP/cli/stackit.js" create demo ${{ matrix.args }} -y --no-git
+
+      - name: Build JS/TS stack
+        if: matrix.kind == 'node'
+        working-directory: ${{ runner.temp }}/smoke/demo
+        shell: bash
+        run: |
+          if [ "${{ matrix.runner }}" = "bun" ]; then
+            bun run build
+          else
+            npm run build
+          fi
+
+      - name: Build Go Fiber stack
+        if: matrix.kind == 'go'
+        working-directory: ${{ runner.temp }}/smoke/demo
+        shell: bash
+        run: |
+          (cd server && go build ./cmd/api)
+          (cd client && npm run build)
+
+      - name: Verify FastAPI stack
+        if: matrix.kind == 'python'
+        working-directory: ${{ runner.temp }}/smoke/demo
+        shell: bash
+        run: |
+          npm run lint
+          npm run test
+          npm run build
+
+      - name: Verify NestJS stack
+        if: matrix.kind == 'nest'
+        working-directory: ${{ runner.temp }}/smoke/demo
+        shell: bash
+        run: |
+          if [ "${{ matrix.runner }}" = "pnpm" ]; then
+            pnpm run lint
+            pnpm run test
+            pnpm run build
+          else
+            npm run lint
+            npm run test
+            npm run build
+          fi
+
+  report:
+    name: Track scheduled template rot
+    if: always() && github.event_name == 'schedule'
+    needs: [cli, frontend, scaffold]
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const results = {
+              cli: "${{ needs.cli.result }}",
+              frontend: "${{ needs.frontend.result }}",
+              scaffold: "${{ needs.scaffold.result }}",
+            };
+            const failed = Object.entries(results).filter(([, v]) => v !== "success");
+            const label = "template-rot";
+            const title = "Template health check failed";
+            const runUrl = `${context.serverUrl}/${owner}/${repo}/actions/runs/${context.runId}`;
+
+            try {
+              await github.rest.issues.getLabel({ owner, repo, name: label });
+            } catch {
+              await github.rest.issues.createLabel({
+                owner,
+                repo,
+                name: label,
+                color: "d93f0b",
+                description: "Automated alert for broken stack templates",
+              });
+            }
+
+            const existing = await github.rest.issues.listForRepo({
+              owner,
+              repo,
+              state: "open",
+              labels: label,
+            });
+            const tracked = existing.data.find((i) => i.title === title);
+
+            if (failed.length > 0) {
+              const summary = Object.entries(results)
+                .map(([k, v]) => `- **${k}**: \`${v}\``)
+                .join("\n");
+              const body = [
+                "The scheduled weekly **Template Health** run failed.",
+                "",
+                summary,
+                "",
+                `Run details: ${runUrl}`,
+              ].join("\n");
+
+              if (tracked) {
+                await github.rest.issues.createComment({
+                  owner,
+                  repo,
+                  issue_number: tracked.number,
+                  body,
+                });
+              } else {
+                await github.rest.issues.create({
+                  owner,
+                  repo,
+                  title,
+                  body,
+                  labels: [label],
+                });
+              }
+            } else if (tracked) {
+              await github.rest.issues.createComment({
+                owner,
+                repo,
+                issue_number: tracked.number,
+                body: `Template health check is green again: ${runUrl}`,
+              });
+              await github.rest.issues.update({
+                owner,
+                repo,
+                issue_number: tracked.number,
+                state: "closed",
+              });
+            }
