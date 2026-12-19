@@ -41,11 +41,19 @@ export function nextSteps(targetDir: string, pm: string, install: boolean, stack
     return;
   }
 
+  if (stack === "go-fiber") {
+    if (!install) {
+      console.log(`  ${pc.dim("$")} ${pc.bold("cd server && go mod tidy && cd ../client && npm install && cd ..")}`);
+    }
+    console.log(`  ${pc.dim("$")} ${pc.bold("make dev")}  ${pc.dim("# Go API :5000 + Vite :5173 (or run server & client separately)")}`);
+    return;
+  }
+
+  const runDev = pm === "npm" ? "npm run dev" : `${pm} run dev`;
   if (!install) {
     const cmd = pm === "npm" ? "npm install" : `${pm} install`;
-    console.log(`  ${pc.dim("$")} ${pc.bold(cmd)}`);
-    console.log(`  ${pc.dim("$")} ${pc.bold(`${pm === "npm" ? "npm run" : pm} dev`)}  ${pc.dim("# runs client + server")}`);
-  } else {
-    console.log(`  ${pc.dim("$")} ${pc.bold(`${pm === "npm" ? "npm run" : pm} dev`)}  ${pc.dim("# runs client + server")}`);
+    console.log(`  ${pc.dim("$")} ${pc.bold(cmd)}  ${pc.dim("# root (concurrently)")}`);
+    console.log(`  ${pc.dim("$")} ${pc.bold(`cd client && ${cmd} && cd ../server && ${cmd} && cd ..`)}`);
   }
+  console.log(`  ${pc.dim("$")} ${pc.bold(runDev)}  ${pc.dim("# runs client + server")}`);
 }
