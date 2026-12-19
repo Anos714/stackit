@@ -154,6 +154,10 @@ jobs:
             args: "--stack laravel --pm npm"
             kind: laravel
             runner: npm
+          - name: dotnet-nextjs
+            args: "--stack dotnet-nextjs --pm npm"
+            kind: dotnet
+            runner: npm
 
     steps:
       - uses: actions/download-artifact@v4
@@ -188,6 +192,11 @@ jobs:
         with:
           php-version: "8.3"
           extensions: pdo_sqlite, pdo_pgsql
+
+      - if: matrix.kind == 'dotnet'
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "9.0.x"
 
       - if: matrix.kind == 'python'
         uses: actions/setup-python@v5
@@ -303,6 +312,14 @@ jobs:
         run: |
           cd server && composer validate --strict && php -l routes/api.php && php -l app/Http/Controllers/AuthController.php && cd ..
           npm run build
+
+      - name: Verify ASP.NET Core 9 stack
+        if: matrix.kind == 'dotnet'
+        working-directory: ${{ runner.temp }}/smoke/demo
+        shell: bash
+        run: |
+          dotnet test server/Api.Tests/Api.Tests.csproj
+          (cd client && npm run build)
 
   report:
     name: Track scheduled template rot

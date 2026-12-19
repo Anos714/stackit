@@ -195,6 +195,22 @@ export const STACKS: Record<StackId, StackDef> = {
       { tool: "node", minVersion: "20.0.0", hint: "https://nodejs.org — needed for the Next.js frontend" },
     ],
   },
+  "dotnet-nextjs": {
+    id: "dotnet-nextjs",
+    label: "ASP.NET Core 9 + Next.js",
+    description: "Next.js (App Router) + .NET 9 Minimal APIs + EF Core + Scalar OpenAPI + xUnit",
+    frontend: "nextjs",
+    backend: "dotnet",
+    database: "postgres",
+    languages: ["csharp"] as const,
+    runtimes: ["dotnet"] as const,
+    packageManagers: ALL_PM,
+    defaultRuntime: "dotnet",
+    requirements: [
+      { tool: "dotnet", minVersion: "9.0.0", hint: "https://dot.net — .NET 9 SDK" },
+      { tool: "node", minVersion: "20.0.0", hint: "https://nodejs.org — needed for the Next.js frontend" },
+    ],
+  },
 } as const;
 
 export const STACK_IDS = Object.keys(STACKS) as StackId[];

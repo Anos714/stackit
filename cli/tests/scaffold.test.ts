@@ -18,7 +18,7 @@ function opts(over: Partial<ProjectOptions> = {}): ProjectOptions {
 }
 
 describe("stack registry", () => {
-  test("ships twelve stacks", () => {
+  test("ships thirteen stacks", () => {
     expect(STACK_IDS).toEqual([
       "mern",
       "pern",
@@ -32,6 +32,7 @@ describe("stack registry", () => {
       "expo-api",
       "spring-boot",
       "laravel",
+      "dotnet-nextjs",
     ]);
   });
 
@@ -412,6 +413,26 @@ describe("buildFileMap", () => {
     expect(files["server/app/Http/Controllers/AuthController.php"]).toContain("->where('revoked', false)");
   });
 
+  test("dotnet-nextjs emits .NET 9 minimal API with EF Core, Scalar, xUnit and shared client", () => {
+    const files = buildFileMap(opts({ stack: "dotnet-nextjs", language: "csharp", runtime: "dotnet", packageManager: "npm" }));
+    const keys = Object.keys(files);
+    for (const f of [
+      "server/Api/Api.csproj",
+      "server/Api/Program.cs",
+      "server/Api/Data/AppDbContext.cs",
+      "server/Api/Security/JwtService.cs",
+      "server/Api.Tests/Api.Tests.csproj",
+      "server/Api.Tests/AuthFlowTests.cs",
+      "server/Dockerfile",
+      "client/app/page.tsx",
+      "docker-compose.yml",
+    ]) {
+      expect(keys).toContain(f);
+    }
+    expect(files["server/Api/Program.cs"]).toContain("ExecuteUpdateAsync");
+    expect(files["server/Api/Program.cs"]).toContain("MapScalarApiReference");
+  });
+
   test("security and reliability invariants across templates", () => {
     for (const stack of STACK_IDS) {
       const o =
@@ -423,11 +444,13 @@ describe("buildFileMap", () => {
               ? opts({ stack, language: "java", runtime: "java", packageManager: "npm" })
               : stack === "laravel"
                 ? opts({ stack, language: "php", runtime: "php", packageManager: "npm" })
-                : stack === "fastapi"
-                  ? opts({ stack, language: "python", runtime: "python", packageManager: "npm" })
-                  : stack === "elysia-drizzle" || stack === "expo-api"
-                    ? opts({ stack, language: "typescript", runtime: "bun", packageManager: "bun" })
-                    : opts({ stack, packageManager: "bun" });
+                : stack === "dotnet-nextjs"
+                  ? opts({ stack, language: "csharp", runtime: "dotnet", packageManager: "npm" })
+                  : stack === "fastapi"
+                    ? opts({ stack, language: "python", runtime: "python", packageManager: "npm" })
+                    : stack === "elysia-drizzle" || stack === "expo-api"
+                      ? opts({ stack, language: "typescript", runtime: "bun", packageManager: "bun" })
+                      : opts({ stack, packageManager: "bun" });
       const files = buildFileMap(o);
       expect(files["README.md"], `${stack}: README should not use --prefix`).not.toContain("--prefix");
       expect(files["docker-compose.yml"], `${stack}: DB port bound to localhost`).toContain("127.0.0.1:");
