@@ -158,6 +158,10 @@ jobs:
             args: "--stack dotnet-nextjs --pm npm"
             kind: dotnet
             runner: npm
+          - name: rails-nextjs
+            args: "--stack rails-nextjs --pm npm"
+            kind: rails
+            runner: npm
 
     steps:
       - uses: actions/download-artifact@v4
@@ -197,6 +201,11 @@ jobs:
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: "9.0.x"
+
+      - if: matrix.kind == 'rails'
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.3"
 
       - if: matrix.kind == 'python'
         uses: actions/setup-python@v5
@@ -319,6 +328,14 @@ jobs:
         shell: bash
         run: |
           dotnet test server/Api.Tests/Api.Tests.csproj
+          (cd client && npm run build)
+
+      - name: Verify Rails 8 stack
+        if: matrix.kind == 'rails'
+        working-directory: ${{ runner.temp }}/smoke/demo
+        shell: bash
+        run: |
+          find server -name "*.rb" -exec ruby -c {} +
           (cd client && npm run build)
 
   report:
