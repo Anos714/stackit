@@ -7,7 +7,8 @@ export type StackId =
   | "nestjs"
   | "elysia-drizzle"
   | "go-chi-sqlc"
-  | "axum-sqlx";
+  | "axum-sqlx"
+  | "expo-api";
 
 export type Language = "typescript" | "javascript" | "go" | "python" | "rust";
 
@@ -36,7 +37,7 @@ export interface StackDef {
   id: StackId;
   label: string;
   description: string;
-  frontend: "vite-react" | "nextjs";
+  frontend: "vite-react" | "nextjs" | "expo";
   backend: "express" | "hono" | "fiber" | "fastapi" | "nestjs" | "elysia" | "chi" | "axum";
   database: "mongodb" | "postgres" | "none";
   languages: readonly Language[];

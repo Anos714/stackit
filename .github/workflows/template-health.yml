@@ -142,6 +142,10 @@ jobs:
             args: "--stack axum-sqlx --pm npm"
             kind: axum
             runner: npm
+          - name: expo-api
+            args: "--stack expo-api"
+            kind: expo
+            runner: bun
 
     steps:
       - uses: actions/download-artifact@v4
@@ -253,6 +257,15 @@ jobs:
           npm run lint
           npm run test
           (cd client && npm run build)
+
+      - name: Verify Expo + Hono API stack
+        if: matrix.kind == 'expo'
+        working-directory: ${{ runner.temp }}/smoke/demo
+        shell: bash
+        run: |
+          bun run typecheck
+          bun run test
+          bun run build
 
   report:
     name: Track scheduled template rot

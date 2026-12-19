@@ -18,7 +18,7 @@ function opts(over: Partial<ProjectOptions> = {}): ProjectOptions {
 }
 
 describe("stack registry", () => {
-  test("ships nine stacks", () => {
+  test("ships ten stacks", () => {
     expect(STACK_IDS).toEqual([
       "mern",
       "pern",
@@ -29,6 +29,7 @@ describe("stack registry", () => {
       "elysia-drizzle",
       "go-chi-sqlc",
       "axum-sqlx",
+      "expo-api",
     ]);
   });
 
@@ -344,6 +345,28 @@ describe("buildFileMap", () => {
     expect(files["docker-compose.yml"]).toContain("127.0.0.1:5432:5432");
   });
 
+  test("expo-api emits mobile expo app with SecureStore and hono drizzle api", () => {
+    const files = buildFileMap(opts({ stack: "expo-api", language: "typescript", runtime: "bun", packageManager: "bun" }));
+    const keys = Object.keys(files);
+    for (const f of [
+      "mobile/package.json",
+      "mobile/app.json",
+      "mobile/App.tsx",
+      "mobile/src/lib/api.ts",
+      "server/package.json",
+      "server/src/app.ts",
+      "server/src/db/schema.ts",
+      "server/src/db/repository.ts",
+      "server/tests/app.test.ts",
+      "docker-compose.yml",
+    ]) {
+      expect(keys).toContain(f);
+    }
+    expect(files["mobile/src/lib/api.ts"]).toContain("expo-secure-store");
+    expect(files["mobile/src/lib/api.ts"]).toContain("refreshInFlight");
+    expect(files["docker-compose.yml"]).toContain("127.0.0.1:5432:5432");
+  });
+
   test("security and reliability invariants across templates", () => {
     for (const stack of STACK_IDS) {
       const o =
@@ -353,7 +376,7 @@ describe("buildFileMap", () => {
             ? opts({ stack, language: "rust", runtime: "rust", packageManager: "npm" })
             : stack === "fastapi"
               ? opts({ stack, language: "python", runtime: "python", packageManager: "npm" })
-              : stack === "elysia-drizzle"
+              : stack === "elysia-drizzle" || stack === "expo-api"
                 ? opts({ stack, language: "typescript", runtime: "bun", packageManager: "bun" })
                 : opts({ stack, packageManager: "bun" });
       const files = buildFileMap(o);
