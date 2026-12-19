@@ -130,6 +130,10 @@ jobs:
             args: "--stack nestjs --pm pnpm"
             kind: nest
             runner: pnpm
+          - name: elysia-drizzle
+            args: "--stack elysia-drizzle"
+            kind: elysia
+            runner: bun
 
     steps:
       - uses: actions/download-artifact@v4
@@ -209,6 +213,15 @@ jobs:
             npm run test
             npm run build
           fi
+
+      - name: Verify Elysia + Drizzle stack
+        if: matrix.kind == 'elysia'
+        working-directory: ${{ runner.temp }}/smoke/demo
+        shell: bash
+        run: |
+          bun run typecheck
+          bun run test
+          bun run build
 
   report:
     name: Track scheduled template rot

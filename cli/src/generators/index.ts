@@ -13,6 +13,12 @@ import {
   readme,
   rootPackageJson,
 } from "./common.ts";
+import {
+  ELYSIA_GITIGNORE_EXTRA,
+  elysiaFiles,
+  elysiaReadme,
+  elysiaRootPackageJson,
+} from "./elysia.ts";
 import { expressFiles } from "./express.ts";
 import {
   FASTAPI_GITIGNORE_EXTRA,
@@ -67,6 +73,18 @@ export function buildFileMap(o: ProjectOptions): FileMap {
       [`package.json`]: nestjsRootPackageJson(o),
       [`.gitignore`]: ROOT_GITIGNORE + "\n" + NESTJS_GITIGNORE_EXTRA,
       [`README.md`]: nestjsReadme(o),
+      [`.env.example`]: server[`server/.env.example`] as string,
+      ...nextClientFiles(o),
+      ...server,
+    };
+  }
+
+  if (o.stack === "elysia-drizzle") {
+    const server = elysiaFiles(o);
+    return {
+      [`package.json`]: elysiaRootPackageJson(o),
+      [`.gitignore`]: ROOT_GITIGNORE + "\n" + ELYSIA_GITIGNORE_EXTRA,
+      [`README.md`]: elysiaReadme(o),
       [`.env.example`]: server[`server/.env.example`] as string,
       ...nextClientFiles(o),
       ...server,
