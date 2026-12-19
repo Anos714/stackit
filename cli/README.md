@@ -4,9 +4,9 @@
 [![license](https://img.shields.io/npm/l/create-stackit-app.svg)](https://www.npmjs.com/package/create-stackit-app)
 
 Opinionated full-stack project scaffolder. Like `create-next-app`, but you pick the
-whole stack — **MERN, PERN, React + Hono + Postgres, Go + Fiber, FastAPI + Next.js,
-NestJS + Next.js** — and get a
-best-practice monorepo (Vite + React or Next.js frontend, layered API backend, Docker for the DB).
+whole stack — **14 production stacks across Node, Bun, Go, Python, Rust, Java, PHP, .NET,
+Ruby & Expo** — and get a best-practice monorepo (Vite + React, Next.js, or Expo frontend,
+layered API backend, auth, tests, Docker for the DB).
 
 ## 🌐 Live demo & docs
 
@@ -38,12 +38,18 @@ bun run src/index.ts create my-app
 
 ## Requirements
 
-- [Bun](https://bun.sh) >= 1.2 (to run the CLI itself)
-- Per stack, the CLI checks your machine and fails fast with a helpful hint:
+- [Node.js](https://nodejs.org) >= 22.12.0 (or [Bun](https://bun.sh) >= 1.2) to run the CLI
+- Per stack, the CLI checks your machine and fails fast with a helpful hint (missing `mvn`, `composer`, or `bundle` emits a warning):
   - `mern` / `pern` / `hono-pg` → Node >= 20 and/or Bun >= 1.2
-  - `go-fiber` → Go >= 1.24 (+ Node >= 20 for the Vite frontend)
-  - `fastapi` → Python >= 3.11 (+ Node >= 20 for the Next.js frontend); deps install with `uv` when present, otherwise venv + pip
+  - `elysia-drizzle` / `expo-api` → Bun >= 1.2 (+ Node >= 20 for Next.js / Expo tooling)
   - `nestjs` → Node >= 20 (+ npm/pnpm/yarn/bun); TypeScript only, Node runtime only
+  - `go-fiber` / `go-chi-sqlc` → Go >= 1.24 (+ Node >= 20 for the frontend)
+  - `axum-sqlx` → Rust / Cargo (+ Node >= 20 for the Next.js frontend)
+  - `fastapi` → Python >= 3.11 (+ Node >= 20 for the Next.js frontend); deps install with `uv` when present, otherwise venv + pip
+  - `spring-boot` → Java 21 (+ Maven; warns if missing)
+  - `laravel` → PHP 8.3+ (+ Composer; warns if missing)
+  - `dotnet-nextjs` → .NET 9 SDK
+  - `rails-nextjs` → Ruby 3.3+ (+ Bundler; warns if missing)
 
 ## Running the CLI (run / develop)
 
@@ -66,10 +72,10 @@ bun run src/index.ts create shop-api --stack pern --language javascript --runtim
 | Flag | Values | Default |
 | ---- | ------ | ------- |
 | `[project-name]` | `my-app` (lowercase, `-_`) | prompt |
-| `--stack` | `mern` \| `pern` \| `hono-pg` \| `go-fiber` \| `fastapi` \| `nestjs` | prompt (`mern` with `-y`) |
-| `--language` | `typescript` \| `javascript` (`go-fiber` → `go`, `fastapi` → `python`, `nestjs` → `typescript` auto) | prompt (`typescript` with `-y`) |
-| `--runtime` | `node` \| `bun` (`go-fiber` → `go`, `fastapi` → `python`, `nestjs` → `node` auto) | prompt (stack default with `-y`) |
-| `--pm` | `npm` \| `pnpm` \| `yarn` \| `bun` (`fastapi`/`nestjs`: client pm) | prompt (`bun` if runtime is bun, else `npm`) |
+| `--stack` | `mern` \| `pern` \| `hono-pg` \| `elysia-drizzle` \| `nestjs` \| `go-fiber` \| `go-chi-sqlc` \| `axum-sqlx` \| `fastapi` \| `spring-boot` \| `laravel` \| `dotnet-nextjs` \| `rails-nextjs` \| `expo-api` | prompt (`mern` with `-y`) |
+| `--language` | `typescript` \| `javascript` (auto-resolved for non-JS stacks and `elysia-drizzle`/`nestjs`/`expo-api`) | prompt (`typescript` with `-y`) |
+| `--runtime` | `node` \| `bun` (auto-resolved for single-runtime stacks) | prompt (stack default with `-y`) |
+| `--pm` | `npm` \| `pnpm` \| `yarn` \| `bun` (client pm on polyglot stacks) | prompt (`bun` if runtime is bun, else `npm`) |
 | `-y, --yes` | skip all prompts | off |
 | `--no-install` | skip dependency install | install |
 | `--no-git` | skip `git init` | init |
@@ -85,9 +91,24 @@ bun run dev                   # runs client + server (or npm/pnpm/yarn run dev)
 
 | Service | URL |
 | ------- | --- |
-| Frontend | http://localhost:5173 (FastAPI / NestJS → :3000) |
+| Frontend / Mobile | Vite `:5173` · Next.js `:3000` · Expo Go (`expo-api`) |
 | API | http://localhost:5000 |
 | Health | http://localhost:5000/api/health |
+| OpenAPI / Docs | `/swagger` (Elysia) · `/swagger-ui.html` (Spring Boot) · `/scalar/v1` (.NET 9) |
+| Mailpit | http://localhost:8025 (Laravel Compose) |
+
+### Additional stacks
+
+| Stack | Backend & Highlights |
+| ----- | -------------------- |
+| `elysia-drizzle` | Bun + Elysia + Drizzle ORM + Swagger + `Bun.password` Argon2id + JWT rotation + `bun test` SQLite e2e |
+| `go-chi-sqlc` | Go `chi` + `pgx` + pre-generated `sqlc` + `goose` migration + `slog` + Argon2id + JWT rotation + `go test` |
+| `axum-sqlx` | Rust Axum 0.8 + SQLx 0.8 (rustls) + Argon2 + `tower-http` + JWT rotation + `cargo test` |
+| `expo-api` | Expo SDK 53 (`mobile/`, `expo-secure-store`, single-flight refresh) + Bun Hono/Drizzle API + `bun test` |
+| `spring-boot` | Java 21 + Spring Boot 3.4.5 + Spring Security 6 + Flyway + RBAC `@PreAuthorize` + MockMvc on H2 |
+| `laravel` | Laravel 12 API + `firebase/php-jwt` atomic rotation + Form Requests + API Resources + Mailpit + PHPUnit |
+| `dotnet-nextjs` | .NET 9 Minimal APIs + EF Core + Scalar OpenAPI + atomic `ExecuteUpdateAsync` + xUnit on SQLite |
+| `rails-nextjs` | Rails 8 API + Solid Queue job example + bcrypt + JWT rotation + RSpec + RuboCop |
 
 ### Layout (JS stacks)
 
@@ -199,7 +220,7 @@ cd nest-api && cp .env.example server/.env && docker compose up -d && npm run de
 ```bash
 bun install        # deps
 bun run src/index.ts --help
-bun test           # 21 tests: semver, registry, scaffold file-maps (incl. fastapi, nestjs)
+bun test           # 30 tests: semver, registry, scaffold file-maps & invariants (all 14 stacks)
 bunx tsc --noEmit  # typecheck
 bun run build      # bun build → dist/stackit
 ```

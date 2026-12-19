@@ -7,7 +7,7 @@ import { HeroCommand } from "./HeroCommand";
 import { Reveal } from "./Reveal";
 
 const STATS: { node: React.ReactNode; label: string }[] = [
-  { node: <CountUp value={6} />, label: "production stacks" },
+  { node: <CountUp value={14} />, label: "production stacks" },
   { node: <CountUp value={49} />, label: "files per scaffold" },
   { node: <>30s</>, label: "idea → running app" },
   { node: <CountUp value={0} />, label: "config to write" },
@@ -54,8 +54,8 @@ export function Hero() {
           <Reveal delay={180}>
             <p className="mx-auto mt-6 max-w-xl text-pretty text-base leading-relaxed text-zinc-400 sm:text-lg">
               stackit is the <span className="font-medium text-zinc-200">create-next-app for backends</span> —
-              pick MERN, PERN, Hono, Go Fiber, FastAPI or NestJS and get a best-practice monorepo
-              with layered APIs, validation, Docker and docs. In one command.
+              pick from 14 stacks across Node, Bun, Go, Python, Rust, Java, PHP, .NET, Ruby and Expo
+              and get a best-practice repo with layered APIs, auth, Docker and docs. In one command.
             </p>
           </Reveal>
 

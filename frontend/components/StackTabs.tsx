@@ -2,14 +2,24 @@
 
 import { Check, Cpu, Database, FileCode2, Server } from "lucide-react";
 import { useState } from "react";
-import { STACKS } from "../lib/content";
+import { STACKS, STACK_CATEGORIES, type StackCategory } from "../lib/content";
 import { CodeBlock } from "./CodeBlock";
 import { Reveal, SectionHeading } from "./Reveal";
 import { Spotlight } from "./Spotlight";
 
 export function StackTabs() {
+  const [category, setCategory] = useState<"all" | StackCategory>("all");
+  const visible = category === "all" ? STACKS : STACKS.filter((s) => s.category === category);
   const [active, setActive] = useState(STACKS[0].id);
-  const stack = STACKS.find((s) => s.id === active)!;
+  const stack = visible.find((s) => s.id === active) ?? visible[0];
+
+  function selectCategory(next: "all" | StackCategory) {
+    setCategory(next);
+    const list = next === "all" ? STACKS : STACKS.filter((s) => s.category === next);
+    if (!list.some((s) => s.id === active)) {
+      setActive(list[0].id);
+    }
+  }
 
   return (
     <section id="stacks" className="relative scroll-mt-28 py-20 sm:py-28">
@@ -18,28 +28,60 @@ export function StackTabs() {
           kicker="stacks"
           title={
             <>
-              One CLI. <span className="text-volt-400">Six production stacks.</span>
+              One CLI. <span className="text-volt-400">Fourteen production stacks.</span>
             </>
           }
-          body="Every stack ships a Vite + React or Next.js frontend and a layered backend with validation, env handling and Docker. Pick a tab to see exactly what you get."
+          body="Vite + React, Next.js or Expo mobile on the front — Node, Bun, Go, Python, Rust, Java, PHP, .NET or Ruby on the back. Filter by ecosystem to inspect what you get."
         />
+
+        {/* category filter */}
+        <Reveal delay={90}>
+          <div
+            role="group"
+            aria-label="Filter stacks by ecosystem"
+            className="mt-8 flex flex-wrap justify-center gap-2"
+          >
+            {STACK_CATEGORIES.map((c) => {
+              const count =
+                c.id === "all" ? STACKS.length : STACKS.filter((s) => s.category === c.id).length;
+              const on = category === c.id;
+              return (
+                <button
+                  key={c.id}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => selectCategory(c.id)}
+                  className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 font-mono text-xs transition-all ${
+                    on
+                      ? "border-volt-400/60 bg-volt-400/15 text-volt-300"
+                      : "border-white/10 bg-white/[0.02] text-zinc-500 hover:border-white/25 hover:text-zinc-200"
+                  }`}
+                >
+                  {c.label}
+                  <span className={on ? "text-volt-400" : "text-zinc-600"}>{count}</span>
+                </button>
+              );
+            })}
+          </div>
+        </Reveal>
 
         {/* tabs */}
         <Reveal delay={120}>
           <div
             role="tablist"
             aria-label="Stacks"
-            className="mask-fade-x mt-10 flex gap-2 overflow-x-auto pb-2 sm:flex-wrap sm:justify-center"
+            className="mask-fade-x mt-5 flex gap-2 overflow-x-auto pb-2 sm:flex-wrap sm:justify-center"
           >
-            {STACKS.map((s) => {
-              const on = s.id === active;
+            {visible.map((s) => {
+              const on = s.id === stack.id;
               return (
                 <button
                   key={s.id}
+                  type="button"
                   role="tab"
                   aria-selected={on}
                   onClick={() => setActive(s.id)}
-                  className={`shrink-0 rounded-xl border px-5 py-3 text-sm font-medium transition-all ${
+                  className={`shrink-0 rounded-xl border px-4 py-2.5 text-sm font-medium transition-all ${
                     on
                       ? "border-volt-400/50 bg-volt-400/10 text-volt-300 shadow-[0_0_24px_rgba(190,242,100,0.15)]"
                       : "border-white/10 bg-white/[0.03] text-zinc-400 hover:border-white/25 hover:text-zinc-200"
@@ -101,15 +143,15 @@ export function StackTabs() {
               <div className="flex-1 rounded-xl border border-white/10 bg-black/40 p-4 font-mono text-xs leading-loose text-zinc-500">
                 <p className="text-zinc-600"># then</p>
                 <p>
-                  <span className="text-volt-400">$</span> cd {stack.id === "mern" ? "my-app" : stack.id === "pern" ? "shop-api" : stack.id === "hono-pg" ? "edge-api" : stack.id === "go-fiber" ? "go-api" : stack.id === "fastapi" ? "my-api" : "nest-api"}
+                  <span className="text-volt-400">$</span> cd {stack.folder}
                 </p>
                 <p>
                   <span className="text-volt-400">$</span> docker compose up -d
                 </p>
                 <p>
-                  <span className="text-volt-400">$</span> bun run dev
+                  <span className="text-volt-400">$</span> {stack.devCmd}
                 </p>
-                <p className="mt-2 text-zinc-600">→ frontend :{stack.id === "fastapi" || stack.id === "nestjs" ? "3000" : "5173"} · api :5000 · health /api/health</p>
+                <p className="mt-2 text-zinc-600">{stack.preview}</p>
               </div>
             </div>
           </Spotlight>
