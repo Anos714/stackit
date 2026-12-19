@@ -14,6 +14,12 @@ import {
   rootPackageJson,
 } from "./common.ts";
 import {
+  AXUM_GITIGNORE_EXTRA,
+  axumFiles,
+  axumReadme,
+  axumRootPackageJson,
+} from "./axum.ts";
+import {
   ELYSIA_GITIGNORE_EXTRA,
   elysiaFiles,
   elysiaReadme,
@@ -109,6 +115,18 @@ export function buildFileMap(o: ProjectOptions): FileMap {
     };
   }
 
+  if (o.stack === "axum-sqlx") {
+    const server = axumFiles(o);
+    return {
+      [`package.json`]: axumRootPackageJson(o),
+      [`.gitignore`]: ROOT_GITIGNORE + "\n" + AXUM_GITIGNORE_EXTRA,
+      [`README.md`]: axumReadme(o),
+      [`.env.example`]: server[`server/.env.example`] as string,
+      ...nextClientFiles(o),
+      ...server,
+    };
+  }
+
   const backendLabel = stack.backend === "express" ? "Express" : "Hono";
   const dbLabel = stack.database === "mongodb" ? "MongoDB" : "PostgreSQL";
   const backendFiles = stack.backend === "express"
@@ -141,6 +159,15 @@ async function installDeps(o: ProjectOptions, dir: string): Promise<void> {
     if (tidy.code !== 0) throw new Error("go mod tidy failed in server/");
     const npmInstall = await run("npm", ["install", "--no-audit", "--no-fund"], `${dir}/client`);
     if (npmInstall.code !== 0) throw new Error("npm install failed in client/");
+    return;
+  }
+
+  if (o.stack === "axum-sqlx") {
+    const pm = o.packageManager;
+    const rootInstall = await run(pm, installArgs(pm), dir);
+    if (rootInstall.code !== 0) throw new Error(`${pm} install failed in root/`);
+    const clientInstall = await run(pm, installArgs(pm), `${dir}/client`);
+    if (clientInstall.code !== 0) throw new Error(`${pm} install failed in client/`);
     return;
   }
 

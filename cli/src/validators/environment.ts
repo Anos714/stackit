@@ -92,8 +92,8 @@ export async function validateEnvironment(options: ProjectOptions): Promise<stri
   const stack = getStack(options.stack);
 
   // 1. Runtime is fatal — scaffolding targets it directly.
-  const runtimeTool = options.runtime; // "node" | "bun" | "go" | "python"
-  const req = stack.requirements.find((r) => r.tool === runtimeTool);
+  const runtimeTool = options.runtime; // "node" | "bun" | "go" | "python" | "rust"
+  const req = stack.requirements.find((r) => r.tool === runtimeTool || r.tool === toolBinary(runtimeTool));
   await requireTool(runtimeTool, req?.minVersion ?? "0.0.0", req?.hint ?? "");
 
   // 2. Package manager — warning only (user can pass --no-install).
@@ -105,8 +105,13 @@ export async function validateEnvironment(options: ProjectOptions): Promise<stri
     }
   }
 
-  // 3. Go/FastAPI frontends still need node (and go-fiber installs client via npm).
-  if (options.stack === "go-fiber" || options.stack === "go-chi-sqlc" || options.stack === "fastapi") {
+  // 3. Go/Rust/FastAPI frontends still need node (and go-fiber installs client via npm).
+  if (
+    options.stack === "go-fiber" ||
+    options.stack === "go-chi-sqlc" ||
+    options.stack === "axum-sqlx" ||
+    options.stack === "fastapi"
+  ) {
     const w = await warnTool("node", "20.0.0");
     if (w) warnings.push(`Frontend needs Node LTS: ${w}`);
   }

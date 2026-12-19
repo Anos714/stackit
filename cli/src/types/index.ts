@@ -6,11 +6,12 @@ export type StackId =
   | "fastapi"
   | "nestjs"
   | "elysia-drizzle"
-  | "go-chi-sqlc";
+  | "go-chi-sqlc"
+  | "axum-sqlx";
 
-export type Language = "typescript" | "javascript" | "go" | "python";
+export type Language = "typescript" | "javascript" | "go" | "python" | "rust";
 
-export type Runtime = "node" | "bun" | "go" | "python";
+export type Runtime = "node" | "bun" | "go" | "python" | "rust";
 
 export type PackageManager = "npm" | "pnpm" | "yarn" | "bun";
 
@@ -36,7 +37,7 @@ export interface StackDef {
   label: string;
   description: string;
   frontend: "vite-react" | "nextjs";
-  backend: "express" | "hono" | "fiber" | "fastapi" | "nestjs" | "elysia" | "chi";
+  backend: "express" | "hono" | "fiber" | "fastapi" | "nestjs" | "elysia" | "chi" | "axum";
   database: "mongodb" | "postgres" | "none";
   languages: readonly Language[];
   runtimes: readonly Runtime[];

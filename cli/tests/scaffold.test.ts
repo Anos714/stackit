@@ -18,7 +18,7 @@ function opts(over: Partial<ProjectOptions> = {}): ProjectOptions {
 }
 
 describe("stack registry", () => {
-  test("ships eight stacks", () => {
+  test("ships nine stacks", () => {
     expect(STACK_IDS).toEqual([
       "mern",
       "pern",
@@ -28,6 +28,7 @@ describe("stack registry", () => {
       "nestjs",
       "elysia-drizzle",
       "go-chi-sqlc",
+      "axum-sqlx",
     ]);
   });
 
@@ -318,16 +319,43 @@ describe("buildFileMap", () => {
     expect(files["docker-compose.yml"]).toContain("127.0.0.1:5432:5432");
   });
 
+  test("axum-sqlx emits rust axum api, sqlx migration, integration test and shared Next.js client", () => {
+    const files = buildFileMap(opts({ stack: "axum-sqlx", language: "rust", runtime: "rust", packageManager: "npm" }));
+    const keys = Object.keys(files);
+    for (const f of [
+      "server/Cargo.toml",
+      "server/migrations/0001_initial.sql",
+      "server/src/config.rs",
+      "server/src/error.rs",
+      "server/src/security.rs",
+      "server/src/repository.rs",
+      "server/src/routes.rs",
+      "server/src/lib.rs",
+      "server/src/main.rs",
+      "server/tests/api.rs",
+      "server/Dockerfile",
+      "client/app/page.tsx",
+      "docker-compose.yml",
+    ]) {
+      expect(keys).toContain(f);
+    }
+    expect(files["server/src/security.rs"]).toContain("Argon2::default()");
+    expect(files["server/src/repository.rs"]).toContain("WHERE jti = $1 AND revoked = false");
+    expect(files["docker-compose.yml"]).toContain("127.0.0.1:5432:5432");
+  });
+
   test("security and reliability invariants across templates", () => {
     for (const stack of STACK_IDS) {
       const o =
         stack === "go-fiber" || stack === "go-chi-sqlc"
           ? opts({ stack, language: "go", runtime: "go", packageManager: "npm" })
-          : stack === "fastapi"
-            ? opts({ stack, language: "python", runtime: "python", packageManager: "npm" })
-            : stack === "elysia-drizzle"
-              ? opts({ stack, language: "typescript", runtime: "bun", packageManager: "bun" })
-              : opts({ stack, packageManager: "bun" });
+          : stack === "axum-sqlx"
+            ? opts({ stack, language: "rust", runtime: "rust", packageManager: "npm" })
+            : stack === "fastapi"
+              ? opts({ stack, language: "python", runtime: "python", packageManager: "npm" })
+              : stack === "elysia-drizzle"
+                ? opts({ stack, language: "typescript", runtime: "bun", packageManager: "bun" })
+                : opts({ stack, packageManager: "bun" });
       const files = buildFileMap(o);
       expect(files["README.md"], `${stack}: README should not use --prefix`).not.toContain("--prefix");
       expect(files["docker-compose.yml"], `${stack}: DB port bound to localhost`).toContain("127.0.0.1:");

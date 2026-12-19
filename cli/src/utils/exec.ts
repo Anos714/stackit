@@ -43,8 +43,9 @@ export function canRun(cmd: string): Promise<boolean> {
  * `python3` while Windows creates `python`.
  */
 export function toolBinary(tool: string): string {
-  if (tool !== "python") return tool;
-  return process.platform === "win32" ? "python" : "python3";
+  if (tool === "python") return process.platform === "win32" ? "python" : "python3";
+  if (tool === "rust") return "cargo";
+  return tool;
 }
 
 export function installArgs(pm: string, allowScripts = false): string[] {
