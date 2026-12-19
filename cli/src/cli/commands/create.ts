@@ -10,9 +10,9 @@ import type { ProjectOptions } from "../../types/index.ts";
 
 export const createCommand = new Command("create")
   .argument("[project-name]", "name of the project directory to create")
-  .option("--stack <stack>", "stack: mern | pern | hono-pg | go-fiber | fastapi | nestjs")
-  .option("--language <lang>", "language: typescript | javascript (go-fiber→go, fastapi→python, nestjs→typescript)")
-  .option("--runtime <runtime>", "runtime: node | bun (go-fiber→go, fastapi→python, nestjs→node)")
+  .option("--stack <stack>", "stack: mern | pern | hono-pg | go-fiber | fastapi | nestjs | elysia-drizzle")
+  .option("--language <lang>", "language: typescript | javascript (go-fiber→go, fastapi→python, nestjs/elysia-drizzle→typescript)")
+  .option("--runtime <runtime>", "runtime: node | bun (go-fiber→go, fastapi→python, nestjs→node, elysia-drizzle→bun)")
   .option("--pm <pm>", "package manager: npm | pnpm | yarn | bun")
   .option("-y, --yes", "skip prompts, use defaults/flags")
   .option("--no-install", "skip dependency installation")

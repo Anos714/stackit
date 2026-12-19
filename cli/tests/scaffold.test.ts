@@ -18,8 +18,8 @@ function opts(over: Partial<ProjectOptions> = {}): ProjectOptions {
 }
 
 describe("stack registry", () => {
-  test("ships six stacks", () => {
-    expect(STACK_IDS).toEqual(["mern", "pern", "hono-pg", "go-fiber", "fastapi", "nestjs"]);
+  test("ships seven stacks", () => {
+    expect(STACK_IDS).toEqual(["mern", "pern", "hono-pg", "go-fiber", "fastapi", "nestjs", "elysia-drizzle"]);
   });
 
   test("go-fiber only supports go", () => {
@@ -252,6 +252,39 @@ describe("buildFileMap", () => {
     expect(files["README.md"]).toContain("NestJS");
   });
 
+  test("elysia-drizzle emits bun elysia api, drizzle schema, tests and shared Next.js client", () => {
+    const files = buildFileMap(opts({ stack: "elysia-drizzle", language: "typescript", runtime: "bun", packageManager: "bun" }));
+    const keys = Object.keys(files);
+    for (const f of [
+      "server/package.json",
+      "server/drizzle.config.ts",
+      "server/Dockerfile",
+      "server/src/index.ts",
+      "server/src/app.ts",
+      "server/src/config/env.ts",
+      "server/src/core/security.ts",
+      "server/src/core/rateLimit.ts",
+      "server/src/db/schema.ts",
+      "server/src/db/repository.ts",
+      "server/src/db/seed.ts",
+      "server/src/db/migrations/0000_initial.sql",
+      "server/src/services/auth.ts",
+      "server/src/routes/auth.ts",
+      "server/src/routes/health.ts",
+      "server/src/routes/users.ts",
+      "server/tests/app.test.ts",
+      "client/app/page.tsx",
+      "client/lib/api.ts",
+      "docker-compose.yml",
+    ]) {
+      expect(keys).toContain(f);
+    }
+    expect(files["server/src/core/security.ts"]).toContain("Bun.password.hash");
+    expect(files["server/src/db/repository.ts"]).toContain("revokeRefreshTokenIfActive");
+    expect(files["server/src/app.ts"]).toContain("swagger(");
+    expect(files["docker-compose.yml"]).toContain("127.0.0.1:5432:5432");
+  });
+
   test("security and reliability invariants across templates", () => {
     for (const stack of STACK_IDS) {
       const o =
@@ -259,7 +292,9 @@ describe("buildFileMap", () => {
           ? opts({ stack, language: "go", runtime: "go", packageManager: "npm" })
           : stack === "fastapi"
             ? opts({ stack, language: "python", runtime: "python", packageManager: "npm" })
-            : opts({ stack, packageManager: "bun" });
+            : stack === "elysia-drizzle"
+              ? opts({ stack, language: "typescript", runtime: "bun", packageManager: "bun" })
+              : opts({ stack, packageManager: "bun" });
       const files = buildFileMap(o);
       expect(files["README.md"], `${stack}: README should not use --prefix`).not.toContain("--prefix");
       expect(files["docker-compose.yml"], `${stack}: DB port bound to localhost`).toContain("127.0.0.1:");

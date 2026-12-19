@@ -100,6 +100,21 @@ export const STACKS: Record<StackId, StackDef> = {
       { tool: "node", minVersion: "20.0.0", hint: "https://nodejs.org — LTS >= 20 (22 recommended)" },
     ],
   },
+  "elysia-drizzle": {
+    id: "elysia-drizzle",
+    label: "Elysia + Drizzle",
+    description: "Next.js (App Router) + Elysia (Bun) + Drizzle ORM + Postgres, with real auth & Swagger",
+    frontend: "nextjs",
+    backend: "elysia",
+    database: "postgres",
+    languages: ["typescript"] as const,
+    runtimes: ["bun"] as const,
+    packageManagers: ["bun"] as const,
+    defaultRuntime: "bun",
+    requirements: [
+      { tool: "bun", minVersion: "1.2.0", hint: "https://bun.sh — >= 1.2" },
+    ],
+  },
 } as const;
 
 export const STACK_IDS = Object.keys(STACKS) as StackId[];
