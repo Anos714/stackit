@@ -18,7 +18,7 @@ function opts(over: Partial<ProjectOptions> = {}): ProjectOptions {
 }
 
 describe("stack registry", () => {
-  test("ships thirteen stacks", () => {
+  test("ships fourteen stacks", () => {
     expect(STACK_IDS).toEqual([
       "mern",
       "pern",
@@ -33,6 +33,7 @@ describe("stack registry", () => {
       "spring-boot",
       "laravel",
       "dotnet-nextjs",
+      "rails-nextjs",
     ]);
   });
 
@@ -433,6 +434,27 @@ describe("buildFileMap", () => {
     expect(files["server/Api/Program.cs"]).toContain("MapScalarApiReference");
   });
 
+  test("rails-nextjs emits rails 8 api with solid queue, jwt rotation, rspec and shared client", () => {
+    const files = buildFileMap(opts({ stack: "rails-nextjs", language: "ruby", runtime: "ruby", packageManager: "npm" }));
+    const keys = Object.keys(files);
+    for (const f of [
+      "server/Gemfile",
+      "server/config/routes.rb",
+      "server/app/models/user.rb",
+      "server/app/services/jwt_service.rb",
+      "server/app/jobs/welcome_email_job.rb",
+      "server/app/controllers/api/auth_controller.rb",
+      "server/spec/requests/auth_spec.rb",
+      "server/Dockerfile",
+      "client/app/page.tsx",
+      "docker-compose.yml",
+    ]) {
+      expect(keys).toContain(f);
+    }
+    expect(files["server/Gemfile"]).toContain("solid_queue");
+    expect(files["server/app/controllers/api/auth_controller.rb"]).toContain("revoked: false).update_all");
+  });
+
   test("security and reliability invariants across templates", () => {
     for (const stack of STACK_IDS) {
       const o =
@@ -446,11 +468,13 @@ describe("buildFileMap", () => {
                 ? opts({ stack, language: "php", runtime: "php", packageManager: "npm" })
                 : stack === "dotnet-nextjs"
                   ? opts({ stack, language: "csharp", runtime: "dotnet", packageManager: "npm" })
-                  : stack === "fastapi"
-                    ? opts({ stack, language: "python", runtime: "python", packageManager: "npm" })
-                    : stack === "elysia-drizzle" || stack === "expo-api"
-                      ? opts({ stack, language: "typescript", runtime: "bun", packageManager: "bun" })
-                      : opts({ stack, packageManager: "bun" });
+                  : stack === "rails-nextjs"
+                    ? opts({ stack, language: "ruby", runtime: "ruby", packageManager: "npm" })
+                    : stack === "fastapi"
+                      ? opts({ stack, language: "python", runtime: "python", packageManager: "npm" })
+                      : stack === "elysia-drizzle" || stack === "expo-api"
+                        ? opts({ stack, language: "typescript", runtime: "bun", packageManager: "bun" })
+                        : opts({ stack, packageManager: "bun" });
       const files = buildFileMap(o);
       expect(files["README.md"], `${stack}: README should not use --prefix`).not.toContain("--prefix");
       expect(files["docker-compose.yml"], `${stack}: DB port bound to localhost`).toContain("127.0.0.1:");

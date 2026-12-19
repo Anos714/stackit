@@ -61,6 +61,12 @@ import {
 } from "./laravel.ts";
 import { NESTJS_GITIGNORE_EXTRA, nestjsFiles, nestjsReadme, nestjsRootPackageJson } from "./nestjs.ts";
 import {
+  RAILS_GITIGNORE_EXTRA,
+  railsFiles,
+  railsReadme,
+  railsRootPackageJson,
+} from "./rails.ts";
+import {
   SPRING_GITIGNORE_EXTRA,
   springFiles,
   springReadme,
@@ -198,6 +204,18 @@ export function buildFileMap(o: ProjectOptions): FileMap {
     };
   }
 
+  if (o.stack === "rails-nextjs") {
+    const server = railsFiles(o);
+    return {
+      [`package.json`]: railsRootPackageJson(o),
+      [`.gitignore`]: ROOT_GITIGNORE + "\n" + RAILS_GITIGNORE_EXTRA,
+      [`README.md`]: railsReadme(o),
+      [`.env.example`]: server[`server/.env.example`] as string,
+      ...nextClientFiles(o),
+      ...server,
+    };
+  }
+
   const backendLabel = stack.backend === "express" ? "Express" : "Hono";
   const dbLabel = stack.database === "mongodb" ? "MongoDB" : "PostgreSQL";
   const backendFiles = stack.backend === "express"
@@ -230,6 +248,19 @@ async function installDeps(o: ProjectOptions, dir: string): Promise<void> {
     if (tidy.code !== 0) throw new Error("go mod tidy failed in server/");
     const npmInstall = await run("npm", ["install", "--no-audit", "--no-fund"], `${dir}/client`);
     if (npmInstall.code !== 0) throw new Error("npm install failed in client/");
+    return;
+  }
+
+  if (o.stack === "rails-nextjs") {
+    const pm = o.packageManager;
+    const rootInstall = await run(pm, installArgs(pm), dir);
+    if (rootInstall.code !== 0) throw new Error(`${pm} install failed in root/`);
+    if (await canRun("bundle")) {
+      const b = await run("bundle", ["install"], `${dir}/server`);
+      if (b.code !== 0) throw new Error("bundle install failed in server/");
+    }
+    const clientInstall = await run(pm, installArgs(pm), `${dir}/client`);
+    if (clientInstall.code !== 0) throw new Error(`${pm} install failed in client/`);
     return;
   }
 

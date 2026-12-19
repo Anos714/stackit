@@ -10,9 +10,9 @@ import type { ProjectOptions } from "../../types/index.ts";
 
 export const createCommand = new Command("create")
   .argument("[project-name]", "name of the project directory to create")
-  .option("--stack <stack>", "stack: mern | pern | hono-pg | go-fiber | fastapi | nestjs | elysia-drizzle | go-chi-sqlc | axum-sqlx | expo-api | spring-boot | laravel | dotnet-nextjs")
-  .option("--language <lang>", "language: typescript | javascript (go→go, fastapi→python, axum→rust, nestjs/elysia→typescript)")
-  .option("--runtime <runtime>", "runtime: node | bun (go→go, fastapi→python, axum→rust, nestjs→node, elysia→bun)")
+  .option("--stack <stack>", "stack: mern | pern | hono-pg | go-fiber | fastapi | nestjs | elysia-drizzle | go-chi-sqlc | axum-sqlx | expo-api | spring-boot | laravel | dotnet-nextjs | rails-nextjs")
+  .option("--language <lang>", "language: typescript | javascript (auto-set for Go/Python/Rust/Java/PHP/C#/Ruby stacks)")
+  .option("--runtime <runtime>", "runtime: node | bun (auto-set for single-runtime stacks)")
   .option("--pm <pm>", "package manager: npm | pnpm | yarn | bun")
   .option("-y, --yes", "skip prompts, use defaults/flags")
   .option("--no-install", "skip dependency installation")

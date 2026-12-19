@@ -11,11 +11,12 @@ export type StackId =
   | "expo-api"
   | "spring-boot"
   | "laravel"
-  | "dotnet-nextjs";
+  | "dotnet-nextjs"
+  | "rails-nextjs";
 
-export type Language = "typescript" | "javascript" | "go" | "python" | "rust" | "java" | "php" | "csharp";
+export type Language = "typescript" | "javascript" | "go" | "python" | "rust" | "java" | "php" | "csharp" | "ruby";
 
-export type Runtime = "node" | "bun" | "go" | "python" | "rust" | "java" | "php" | "dotnet";
+export type Runtime = "node" | "bun" | "go" | "python" | "rust" | "java" | "php" | "dotnet" | "ruby";
 
 export type PackageManager = "npm" | "pnpm" | "yarn" | "bun";
 
@@ -41,7 +42,7 @@ export interface StackDef {
   label: string;
   description: string;
   frontend: "vite-react" | "nextjs" | "expo";
-  backend: "express" | "hono" | "fiber" | "fastapi" | "nestjs" | "elysia" | "chi" | "axum" | "spring" | "laravel" | "dotnet";
+  backend: "express" | "hono" | "fiber" | "fastapi" | "nestjs" | "elysia" | "chi" | "axum" | "spring" | "laravel" | "dotnet" | "rails";
   database: "mongodb" | "postgres" | "none";
   languages: readonly Language[];
   runtimes: readonly Runtime[];

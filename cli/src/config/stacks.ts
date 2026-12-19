@@ -211,6 +211,22 @@ export const STACKS: Record<StackId, StackDef> = {
       { tool: "node", minVersion: "20.0.0", hint: "https://nodejs.org — needed for the Next.js frontend" },
     ],
   },
+  "rails-nextjs": {
+    id: "rails-nextjs",
+    label: "Rails 8 API + Next.js",
+    description: "Next.js (App Router) + Rails 8 API + Postgres + Solid Queue + RSpec",
+    frontend: "nextjs",
+    backend: "rails",
+    database: "postgres",
+    languages: ["ruby"] as const,
+    runtimes: ["ruby"] as const,
+    packageManagers: ALL_PM,
+    defaultRuntime: "ruby",
+    requirements: [
+      { tool: "ruby", minVersion: "3.3.0", hint: "https://www.ruby-lang.org — Ruby >= 3.3" },
+      { tool: "node", minVersion: "20.0.0", hint: "https://nodejs.org — needed for the Next.js frontend" },
+    ],
+  },
 } as const;
 
 export const STACK_IDS = Object.keys(STACKS) as StackId[];
