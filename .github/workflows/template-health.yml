@@ -146,6 +146,10 @@ jobs:
             args: "--stack expo-api"
             kind: expo
             runner: bun
+          - name: spring-boot
+            args: "--stack spring-boot --pm npm"
+            kind: spring
+            runner: npm
 
     steps:
       - uses: actions/download-artifact@v4
@@ -167,6 +171,13 @@ jobs:
         uses: dtolnay/rust-toolchain@stable
         with:
           components: clippy
+
+      - if: matrix.kind == 'spring'
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
 
       - if: matrix.kind == 'python'
         uses: actions/setup-python@v5
@@ -266,6 +277,14 @@ jobs:
           bun run typecheck
           bun run test
           bun run build
+
+      - name: Verify Spring Boot stack
+        if: matrix.kind == 'spring'
+        working-directory: ${{ runner.temp }}/smoke/demo
+        shell: bash
+        run: |
+          npm run test
+          npm run build
 
   report:
     name: Track scheduled template rot

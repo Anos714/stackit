@@ -8,11 +8,12 @@ export type StackId =
   | "elysia-drizzle"
   | "go-chi-sqlc"
   | "axum-sqlx"
-  | "expo-api";
+  | "expo-api"
+  | "spring-boot";
 
-export type Language = "typescript" | "javascript" | "go" | "python" | "rust";
+export type Language = "typescript" | "javascript" | "go" | "python" | "rust" | "java";
 
-export type Runtime = "node" | "bun" | "go" | "python" | "rust";
+export type Runtime = "node" | "bun" | "go" | "python" | "rust" | "java";
 
 export type PackageManager = "npm" | "pnpm" | "yarn" | "bun";
 
@@ -38,7 +39,7 @@ export interface StackDef {
   label: string;
   description: string;
   frontend: "vite-react" | "nextjs" | "expo";
-  backend: "express" | "hono" | "fiber" | "fastapi" | "nestjs" | "elysia" | "chi" | "axum";
+  backend: "express" | "hono" | "fiber" | "fastapi" | "nestjs" | "elysia" | "chi" | "axum" | "spring";
   database: "mongodb" | "postgres" | "none";
   languages: readonly Language[];
   runtimes: readonly Runtime[];

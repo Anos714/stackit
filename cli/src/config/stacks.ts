@@ -163,6 +163,22 @@ export const STACKS: Record<StackId, StackDef> = {
       { tool: "node", minVersion: "20.0.0", hint: "https://nodejs.org — needed for Expo Metro bundler" },
     ],
   },
+  "spring-boot": {
+    id: "spring-boot",
+    label: "Spring Boot 3 + Next.js",
+    description: "Next.js (App Router) + Spring Boot 3 (Java 21) + Flyway + RBAC + Swagger",
+    frontend: "nextjs",
+    backend: "spring",
+    database: "postgres",
+    languages: ["java"] as const,
+    runtimes: ["java"] as const,
+    packageManagers: ALL_PM,
+    defaultRuntime: "java",
+    requirements: [
+      { tool: "java", minVersion: "21.0.0", hint: "https://adoptium.net — Java 21 LTS" },
+      { tool: "node", minVersion: "20.0.0", hint: "https://nodejs.org — needed for the Next.js frontend" },
+    ],
+  },
 } as const;
 
 export const STACK_IDS = Object.keys(STACKS) as StackId[];
