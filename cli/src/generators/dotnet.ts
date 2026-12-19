@@ -268,14 +268,14 @@ var jwtSecret = builder.Configuration["App:JwtSecret"] ?? DevSecret;
 if (builder.Environment.IsProduction() && (jwtSecret == DevSecret || jwtSecret.Length < 32))
     throw new InvalidOperationException("Set a strong App__JwtSecret (>= 32 chars) in production.");
 
-var useSqlite = builder.Configuration["App:UseSqlite"] == "true";
-var connectionString = builder.Configuration.GetConnectionString("Default")
-    ?? "Host=localhost;Port=5432;Database=stackit;Username=postgres;Password=postgres";
-
-builder.Services.AddDbContext<AppDbContext>(opt =>
+builder.Services.AddDbContext<AppDbContext>((sp, opt) =>
 {
-    if (useSqlite) opt.UseSqlite(connectionString);
-    else opt.UseNpgsql(connectionString);
+    var cfg = sp.GetRequiredService<IConfiguration>();
+    var useSqlite = cfg["App:UseSqlite"] == "true";
+    var conn = cfg.GetConnectionString("Default")
+        ?? "Host=localhost;Port=5432;Database=stackit;Username=postgres;Password=postgres";
+    if (useSqlite) opt.UseSqlite(conn);
+    else opt.UseNpgsql(conn);
 });
 
 builder.Services.AddSingleton<JwtService>();
@@ -483,13 +483,10 @@ public class AuthFlowTests : IClassFixture<WebApplicationFactory<Program>>
         _client = factory.WithWebHostBuilder(b =>
         {
             b.UseEnvironment("Testing");
-            b.ConfigureAppConfiguration((_, cfg) => cfg.AddInMemoryCollection(new Dictionary<string, string?>
-            {
-                ["App:UseSqlite"] = "true",
-                ["ConnectionStrings:Default"] = $"Data Source={dbPath}",
-                ["App:JwtSecret"] = "test-secret-that-is-at-least-32-characters-long",
-                ["App:AutoCreateTables"] = "true",
-            }));
+            b.UseSetting("App:UseSqlite", "true");
+            b.UseSetting("ConnectionStrings:Default", $"Data Source={dbPath}");
+            b.UseSetting("App:JwtSecret", "test-secret-that-is-at-least-32-characters-long");
+            b.UseSetting("App:AutoCreateTables", "true");
         }).CreateClient();
     }
 
