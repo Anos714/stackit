@@ -56,7 +56,13 @@ async function requireTool(tool: string, min: string, hint: string): Promise<voi
   if (!(await commandExists(cmd))) {
     throw new Error(`"${cmd}" is not installed. ${hint}`);
   }
-  const installed = parseVersion(await rawVersion(cmd));
+  let installed: Version;
+  try {
+    installed = parseVersion(await rawVersion(cmd));
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    throw new Error(`Could not determine "${cmd}" version (${msg}). ${hint}`);
+  }
   const required = parseVersion(min);
   if (!isAtLeast(installed, required)) {
     throw new Error(`"${cmd}" ${fmt(installed)} is too old (need >= ${min}). ${hint}`);
@@ -99,10 +105,14 @@ export async function validateEnvironment(options: ProjectOptions): Promise<stri
     }
   }
 
-  // 3. Go/FastAPI frontends still need node for Vite.
+  // 3. Go/FastAPI frontends still need node (and go-fiber installs client via npm).
   if (options.stack === "go-fiber" || options.stack === "fastapi") {
     const w = await warnTool("node", "20.0.0");
     if (w) warnings.push(`Frontend needs Node LTS: ${w}`);
+  }
+  if (options.stack === "go-fiber" && options.install) {
+    const w = await warnTool("npm", "0.0.0");
+    if (w) warnings.push(`Frontend install needs npm: ${w}`);
   }
 
   // 4. git — warning only.

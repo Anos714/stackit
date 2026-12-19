@@ -54,8 +54,11 @@ export function createApp() {
 
   app.onError((err${t ? ": Error" : ""}, c) => {
     console.error(err);
-    const status = (err ${t ? "as { status?: unknown }" : ""})?.status === 400 ? 400 : 500;
-    return c.json({ error: err.message || "Internal server error" }, status${t ? " as 400 | 500" : ""});
+    const rawStatus = (err ${t ? "as { status?: unknown }" : ""})?.status;
+    const status = typeof rawStatus === "number" && rawStatus >= 400 && rawStatus < 600 ? rawStatus : 500;
+    const isProd = env.NODE_ENV === "production";
+    const message = status >= 500 && isProd ? "Internal server error" : err.message || "Internal server error";
+    return c.json({ error: message }, status${t ? " as 400 | 401 | 403 | 404 | 409 | 429 | 500" : ""});
   });
 
   app.route("/api/health", health);
@@ -116,6 +119,9 @@ function dbFile(o: ProjectOptions): string {
 import { env } from "./env.js";
 
 export const pool = new Pool({ connectionString: env.DATABASE_URL });
+pool.on("error", (err) => {
+  console.error("Unexpected PostgreSQL pool error:", err);
+});
 
 export async function connectDb(): Promise<void> {
   const client = await pool.connect();
@@ -132,6 +138,9 @@ import { env } from "./env.js";
 
 const { Pool } = pg;
 export const pool = new Pool({ connectionString: env.DATABASE_URL });
+pool.on("error", (err) => {
+  console.error("Unexpected PostgreSQL pool error:", err);
+});
 
 export async function connectDb() {
   const client = await pool.connect();
@@ -153,7 +162,7 @@ export function honoFiles(o: ProjectOptions): FileMap {
   postgres:
     image: postgres:16
     restart: unless-stopped
-    ports: ["5432:5432"]
+    ports: ["127.0.0.1:5432:5432"]
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
@@ -170,7 +179,8 @@ volumes:
       ? `import "dotenv/config";
 
 export const env = {
-  PORT: Number(process.env.PORT ?? 5000),
+  NODE_ENV: process.env.NODE_ENV ?? "development",
+  PORT: Number(process.env.PORT) || 5000,
   CLIENT_URL: process.env.CLIENT_URL ?? "http://localhost:5173",
   DATABASE_URL: process.env.DATABASE_URL ?? "",
 };
@@ -182,7 +192,8 @@ export function assertDbEnv(): void {
       : `import "dotenv/config";
 
 export const env = {
-  PORT: Number(process.env.PORT ?? 5000),
+  NODE_ENV: process.env.NODE_ENV ?? "development",
+  PORT: Number(process.env.PORT) || 5000,
   CLIENT_URL: process.env.CLIENT_URL ?? "http://localhost:5173",
   DATABASE_URL: process.env.DATABASE_URL ?? "",
 };
@@ -200,6 +211,7 @@ health.get("/", (c) => c.json({ status: "ok", uptime: process.uptime() }));
 `,
     [`server/src/routes/users.${e}`]: t
       ? `import { Hono } from "hono";
+import { HTTPException } from "hono/http-exception";
 import { zValidator } from "@hono/zod-validator";
 import { z } from "zod";
 import { pool } from "../config/db.js";
@@ -211,9 +223,17 @@ const userBody = z.object({ name: z.string().min(1).max(80), email: z.string().e
 // Ensure table exists on first request (adopt a migration tool as you grow).
 let ready: Promise<unknown> | null = null;
 function ensureSchema(): Promise<unknown> {
-  return (ready ??= pool.query(
-    \`CREATE TABLE IF NOT EXISTS users (id SERIAL PRIMARY KEY, name TEXT NOT NULL, email TEXT NOT NULL UNIQUE, created_at TIMESTAMPTZ NOT NULL DEFAULT now())\`,
-  ));
+  if (!ready) {
+    ready = pool
+      .query(
+        \`CREATE TABLE IF NOT EXISTS users (id SERIAL PRIMARY KEY, name TEXT NOT NULL, email TEXT NOT NULL UNIQUE, created_at TIMESTAMPTZ NOT NULL DEFAULT now())\`,
+      )
+      .catch((err) => {
+        ready = null;
+        throw err;
+      });
+  }
+  return ready;
 }
 
 users.get("/", async (c) => {
@@ -225,14 +245,22 @@ users.get("/", async (c) => {
 users.post("/", zValidator("json", userBody), async (c) => {
   await ensureSchema();
   const body = c.req.valid("json");
-  const { rows } = await pool.query(
-    'INSERT INTO users (name, email) VALUES ($1, $2) RETURNING id, name, email, created_at AS "createdAt"',
-    [body.name, body.email],
-  );
-  return c.json({ data: rows[0] }, 201);
+  try {
+    const { rows } = await pool.query(
+      'INSERT INTO users (name, email) VALUES ($1, $2) RETURNING id, name, email, created_at AS "createdAt"',
+      [body.name, body.email],
+    );
+    return c.json({ data: rows[0] }, 201);
+  } catch (err) {
+    if ((err as { code?: string })?.code === "23505") {
+      throw new HTTPException(409, { message: "Email already registered" });
+    }
+    throw err;
+  }
 });
 `
       : `import { Hono } from "hono";
+import { HTTPException } from "hono/http-exception";
 import { zValidator } from "@hono/zod-validator";
 import { z } from "zod";
 import { pool } from "../config/db.js";
@@ -244,9 +272,17 @@ const userBody = z.object({ name: z.string().min(1).max(80), email: z.string().e
 // Ensure table exists on first request (adopt a migration tool as you grow).
 let ready = null;
 function ensureSchema() {
-  return (ready ??= pool.query(
-    \`CREATE TABLE IF NOT EXISTS users (id SERIAL PRIMARY KEY, name TEXT NOT NULL, email TEXT NOT NULL UNIQUE, created_at TIMESTAMPTZ NOT NULL DEFAULT now())\`,
-  ));
+  if (!ready) {
+    ready = pool
+      .query(
+        \`CREATE TABLE IF NOT EXISTS users (id SERIAL PRIMARY KEY, name TEXT NOT NULL, email TEXT NOT NULL UNIQUE, created_at TIMESTAMPTZ NOT NULL DEFAULT now())\`,
+      )
+      .catch((err) => {
+        ready = null;
+        throw err;
+      });
+  }
+  return ready;
 }
 
 users.get("/", async (c) => {
@@ -258,11 +294,18 @@ users.get("/", async (c) => {
 users.post("/", zValidator("json", userBody), async (c) => {
   await ensureSchema();
   const body = c.req.valid("json");
-  const { rows } = await pool.query(
-    'INSERT INTO users (name, email) VALUES ($1, $2) RETURNING id, name, email, created_at AS "createdAt"',
-    [body.name, body.email],
-  );
-  return c.json({ data: rows[0] }, 201);
+  try {
+    const { rows } = await pool.query(
+      'INSERT INTO users (name, email) VALUES ($1, $2) RETURNING id, name, email, created_at AS "createdAt"',
+      [body.name, body.email],
+    );
+    return c.json({ data: rows[0] }, 201);
+  } catch (err) {
+    if (err?.code === "23505") {
+      throw new HTTPException(409, { message: "Email already registered" });
+    }
+    throw err;
+  }
 });
 `,
     [`server/.env.example`]: `# copy to server/.env (root .env.example mirrors this)

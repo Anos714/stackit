@@ -31,6 +31,7 @@ package main
 
 import (
 \t"log"
+\t"time"
 
 \t"${mod}/internal/config"
 \t"${mod}/internal/db"
@@ -44,10 +45,16 @@ func main() {
 \tcfg := config.Load()
 
 \tif err := db.Connect(cfg.DatabaseURL); err != nil {
-\t\tlog.Printf("warning: database unavailable (%v) — running without persistence", err)
+\t\tlog.Fatalf("database connection failed: %v", err)
 \t}
 
-\tapp := fiber.New(fiber.Config{AppName: "${o.projectName}"})
+\tapp := fiber.New(fiber.Config{
+\t\tAppName:      "${o.projectName}",
+\t\tReadTimeout:  10 * time.Second,
+\t\tWriteTimeout: 10 * time.Second,
+\t\tIdleTimeout:  60 * time.Second,
+\t\tBodyLimit:    1 * 1024 * 1024,
+\t})
 \tmiddleware.Register(app, cfg.ClientURL)
 \troutes.Register(app)
 
@@ -167,7 +174,9 @@ func Health(c *fiber.Ctx) error {
     [`server/internal/handlers/users.go`]: `package handlers
 
 import (
-\t"context"
+\t"errors"
+\t"net/mail"
+\t"strings"
 \t"sync"
 \t"time"
 
@@ -175,11 +184,12 @@ import (
 \t"${mod}/internal/models"
 
 \t"github.com/gofiber/fiber/v2"
+\t"github.com/jackc/pgx/v5/pgconn"
 )
 
 var (
 \tmu     sync.Mutex
-\tmemory []models.User
+\tmemory = []models.User{}
 \tnextID int64 = 1
 )
 
@@ -192,19 +202,22 @@ type createUserInput struct {
 // otherwise from the in-memory fallback.
 func ListUsers(c *fiber.Ctx) error {
 \tif db.Pool != nil {
-\t\trows, err := db.Pool.Query(context.Background(),
+\t\trows, err := db.Pool.Query(c.UserContext(),
 \t\t\t\`SELECT id, name, email, created_at FROM users ORDER BY id DESC\`)
 \t\tif err != nil {
-\t\t\treturn fiber.NewError(fiber.StatusInternalServerError, err.Error())
+\t\t\treturn fiber.NewError(fiber.StatusInternalServerError, "failed to load users")
 \t\t}
 \t\tdefer rows.Close()
 \t\tusers := []models.User{}
 \t\tfor rows.Next() {
 \t\t\tvar u models.User
 \t\t\tif err := rows.Scan(&u.ID, &u.Name, &u.Email, &u.CreatedAt); err != nil {
-\t\t\t\treturn fiber.NewError(fiber.StatusInternalServerError, err.Error())
+\t\t\t\treturn fiber.NewError(fiber.StatusInternalServerError, "failed to read users")
 \t\t\t}
 \t\t\tusers = append(users, u)
+\t\t}
+\t\tif err := rows.Err(); err != nil {
+\t\t\treturn fiber.NewError(fiber.StatusInternalServerError, "failed to iterate users")
 \t\t}
 \t\treturn c.JSON(fiber.Map{"data": users})
 \t}
@@ -213,23 +226,32 @@ func ListUsers(c *fiber.Ctx) error {
 \treturn c.JSON(fiber.Map{"data": memory})
 }
 
-// CreateUsers serves POST /api/users with minimal validation.
+// CreateUsers serves POST /api/users with basic input validation.
 func CreateUsers(c *fiber.Ctx) error {
 \tvar in createUserInput
 \tif err := c.BodyParser(&in); err != nil {
 \t\treturn fiber.NewError(fiber.StatusBadRequest, "invalid JSON body")
 \t}
-\tif in.Name == "" || in.Email == "" {
-\t\treturn fiber.NewError(fiber.StatusBadRequest, "name and email are required")
+\tin.Name = strings.TrimSpace(in.Name)
+\tin.Email = strings.ToLower(strings.TrimSpace(in.Email))
+\tif in.Name == "" || len(in.Name) > 80 {
+\t\treturn fiber.NewError(fiber.StatusBadRequest, "name must be 1–80 characters")
+\t}
+\tif _, err := mail.ParseAddress(in.Email); err != nil {
+\t\treturn fiber.NewError(fiber.StatusBadRequest, "valid email is required")
 \t}
 \tif db.Pool != nil {
 \t\tvar u models.User
-\t\terr := db.Pool.QueryRow(context.Background(),
+\t\terr := db.Pool.QueryRow(c.UserContext(),
 \t\t\t\`INSERT INTO users (name, email) VALUES ($1, $2)
 \t\t\t RETURNING id, name, email, created_at\`, in.Name, in.Email,
 \t\t).Scan(&u.ID, &u.Name, &u.Email, &u.CreatedAt)
 \t\tif err != nil {
-\t\t\treturn fiber.NewError(fiber.StatusBadRequest, err.Error())
+\t\t\tvar pgErr *pgconn.PgError
+\t\t\tif errors.As(err, &pgErr) && pgErr.Code == "23505" {
+\t\t\t\treturn fiber.NewError(fiber.StatusConflict, "email already registered")
+\t\t\t}
+\t\t\treturn fiber.NewError(fiber.StatusInternalServerError, "failed to create user")
 \t\t}
 \t\treturn c.Status(fiber.StatusCreated).JSON(fiber.Map{"data": u})
 \t}
@@ -279,7 +301,7 @@ func Register(app *fiber.App) {
   postgres:
     image: postgres:16
     restart: unless-stopped
-    ports: ["5432:5432"]
+    ports: ["127.0.0.1:5432:5432"]
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres

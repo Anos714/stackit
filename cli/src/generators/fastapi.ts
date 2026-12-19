@@ -110,8 +110,11 @@ from app.services.auth import AuthError
 async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     """Dev convenience: create tables on boot. Production uses Alembic."""
     dev_secret = "dev-only-change-me-replace-before-production-32b"
-    if settings.environment == "production" and settings.secret_key == dev_secret:
-        raise RuntimeError("Set SECRET_KEY before running with ENVIRONMENT=production")
+    is_dev = settings.environment.lower() in {"development", "dev", "test", "local"}
+    if not is_dev and (settings.secret_key == dev_secret or len(settings.secret_key) < 32):
+        raise RuntimeError(
+            "Set a strong SECRET_KEY (>= 32 chars) before running outside development"
+        )
     if settings.auto_create_tables:
         await create_tables(engine)
     yield
@@ -149,6 +152,7 @@ app.include_router(users.router, prefix="/api/users", tags=["users"])
 `;
 
 const CONFIG_PY = `from functools import lru_cache
+from typing import Literal
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -171,7 +175,7 @@ class Settings(BaseSettings):
     auto_create_tables: bool = True
 
     secret_key: str = "dev-only-change-me-replace-before-production-32b"
-    algorithm: str = "HS256"
+    algorithm: Literal["HS256", "HS384", "HS512"] = "HS256"
     access_token_expire_minutes: int = 15
     refresh_token_expire_days: int = 7
 
@@ -398,7 +402,7 @@ class Message(BaseModel):
 const AUTH_SERVICE_PY = `from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -493,6 +497,12 @@ async def rotate_refresh_token(db: AsyncSession, token: str) -> TokenPair:
     if stored is None or stored.revoked:
         raise AuthError("Refresh token has been revoked", 401)
 
+    expires_at = stored.expires_at
+    if expires_at.tzinfo is None:
+        expires_at = expires_at.replace(tzinfo=UTC)
+    if expires_at <= datetime.now(UTC):
+        raise AuthError("Refresh token has expired", 401)
+
     try:
         user_id = UUID(payload.sub)
     except ValueError as exc:
@@ -502,7 +512,16 @@ async def rotate_refresh_token(db: AsyncSession, token: str) -> TokenPair:
     if user is None or not user.is_active:
         raise AuthError("User not found or inactive", 401)
 
-    stored.revoked = True
+    # Atomic conditional revocation prevents concurrent refresh-token replay.
+    result = await db.execute(
+        update(RefreshToken)
+        .where(RefreshToken.id == stored.id, RefreshToken.revoked.is_(False))
+        .values(revoked=True)
+    )
+    if result.rowcount != 1:
+        await db.rollback()
+        raise AuthError("Refresh token has been revoked", 401)
+
     return await issue_tokens(db, user)
 
 
@@ -656,7 +675,7 @@ async def me(current_user: CurrentUser) -> User:
 const USERS_ROUTE_PY = `from collections.abc import Sequence
 
 from fastapi import APIRouter
-from sqlalchemy import select
+from sqlalchemy import select, update
 
 from app.api.deps import CurrentUser, DbSession
 from app.models.user import User
@@ -1055,10 +1074,11 @@ export default function RootLayout({ children }: { children: ReactNode }) {
 }
 `;
 
-const CLIENT_API_TS = `// Minimal typed API client for the FastAPI backend.
-// The browser talks to the same origin and Next.js rewrites /api/* to FastAPI
+const CLIENT_API_TS = `// Minimal typed API client for the backend API.
+// The browser talks to the same origin and Next.js rewrites /api/* to the API
 // (see next.config.ts). Set NEXT_PUBLIC_API_URL to call the API directly.
-// Access/refresh tokens live in localStorage; a 401 retries once after refreshing.
+// Access/refresh tokens live in localStorage (consider HttpOnly cookies for
+// production apps with strict XSS requirements); a 401 retries once after refreshing.
 const BASE: string = process.env.NEXT_PUBLIC_API_URL ?? "";
 
 export interface User {
@@ -1148,20 +1168,28 @@ async function readError(res: Response): Promise<string> {
   }
 }
 
+let refreshInFlight: Promise<boolean> | null = null;
+
 async function refreshTokens(): Promise<boolean> {
-  loadTokens();
-  if (!refreshToken) return false;
-  const res = await fetch(BASE + "/api/auth/refresh", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ refresh_token: refreshToken }),
+  if (refreshInFlight) return refreshInFlight;
+  refreshInFlight = (async () => {
+    loadTokens();
+    if (!refreshToken) return false;
+    const res = await fetch(BASE + "/api/auth/refresh", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ refresh_token: refreshToken }),
+    });
+    if (!res.ok) {
+      clearSession();
+      return false;
+    }
+    storeTokens((await res.json()) as TokenPair);
+    return true;
+  })().finally(() => {
+    refreshInFlight = null;
   });
-  if (!res.ok) {
-    clearSession();
-    return false;
-  }
-  storeTokens((await res.json()) as TokenPair);
-  return true;
+  return refreshInFlight;
 }
 
 interface RequestOptions {
@@ -1654,9 +1682,11 @@ const PY_RUNNER = `// Cross-platform launcher for the server's Python venv.
 // Usage: node scripts/py.mjs <module> [...args]   e.g. node scripts/py.mjs uvicorn app.main:app
 import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
-import { resolve } from "node:path";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 
-const serverDir = resolve(process.cwd(), "server");
+const rootDir = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const serverDir = resolve(rootDir, "server");
 const venvPython = resolve(
   serverDir,
   ".venv",
@@ -1668,7 +1698,9 @@ if (!existsSync(venvPython)) {
     "Python venv not found. Run from the project root:\\n" +
       "  uv venv server/.venv && uv pip install --python server/.venv -r server/requirements-dev.txt\\n" +
       "  # or, without uv:\\n" +
-      "  python -m venv server/.venv && server/.venv/bin/pip install -r server/requirements-dev.txt",
+      (process.platform === "win32"
+        ? "  python -m venv server/.venv && server\\\\.venv\\\\Scripts\\\\pip install -r server/requirements-dev.txt"
+        : "  python3 -m venv server/.venv && server/.venv/bin/pip install -r server/requirements-dev.txt"),
   );
   process.exit(1);
 }
@@ -1684,6 +1716,10 @@ const child = spawn(venvPython, ["-m", moduleName, ...args], {
   stdio: "inherit",
 });
 
+child.on("error", (err) => {
+  console.error("Failed to run Python module:", err.message);
+  process.exit(1);
+});
 child.on("exit", (code) => process.exit(code ?? 1));
 `;
 
@@ -1691,7 +1727,7 @@ const COMPOSE = `services:
   postgres:
     image: postgres:16
     restart: unless-stopped
-    ports: ["5432:5432"]
+    ports: ["127.0.0.1:5432:5432"]
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
@@ -1913,8 +1949,8 @@ uv venv server/.venv
 uv pip install --python server/.venv -r server/requirements-dev.txt
 
 # without uv
-python -m venv server/.venv
-server/.venv/bin/pip install -r server/requirements-dev.txt   # Windows: server\\.venv\\Scripts\\pip
+python3 -m venv server/.venv
+server/.venv/bin/pip install -r server/requirements-dev.txt   # Windows: python -m venv server/.venv && server\\.venv\\Scripts\\pip
 \`\`\`
 
 Then install the client dependencies:

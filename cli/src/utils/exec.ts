@@ -47,7 +47,7 @@ export function toolBinary(tool: string): string {
   return process.platform === "win32" ? "python" : "python3";
 }
 
-export function installArgs(pm: string): string[] {
+export function installArgs(pm: string, allowScripts = false): string[] {
   switch (pm) {
     case "npm":
       return ["install", "--no-audit", "--no-fund"];
@@ -55,9 +55,9 @@ export function installArgs(pm: string): string[] {
       return ["install"];
     case "pnpm":
       // pnpm v10+ blocks postinstall scripts by default (ERR_PNPM_IGNORED_BUILDS
-      // for esbuild). Our dep set (vite/tsx via esbuild's optional platform
-      // packages) works without them — verified by booting the generated servers.
-      return ["install", "--ignore-scripts"];
+      // for esbuild). Vite/Express/Hono work without them, whereas stacks with
+      // native addons (e.g. NestJS's argon2 / better-sqlite3) must allow scripts.
+      return allowScripts ? ["install"] : ["install", "--ignore-scripts"];
     case "bun":
       return ["install"];
     default:

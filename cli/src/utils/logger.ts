@@ -21,7 +21,7 @@ export function nextSteps(targetDir: string, pm: string, install: boolean, stack
         `  ${pc.dim("$")} ${pc.bold("uv venv server/.venv && uv pip install --python server/.venv -r server/requirements-dev.txt")}`,
       );
       console.log(
-        `  ${pc.dim("# no uv?")} python -m venv server/.venv && server/.venv/bin/pip install -r server/requirements-dev.txt`,
+        `  ${pc.dim("# no uv?")} ${process.platform === "win32" ? "python -m venv server/.venv && server\\.venv\\Scripts\\pip" : "python3 -m venv server/.venv && server/.venv/bin/pip"} install -r server/requirements-dev.txt`,
       );
       console.log(`  ${pc.dim("$")} ${pc.bold(`cd client && ${pm} install && cd ..`)}`);
     }

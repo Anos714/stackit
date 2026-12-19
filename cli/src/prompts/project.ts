@@ -154,7 +154,10 @@ export async function collectProjectOptions(flags: RawFlags): Promise<ProjectOpt
   const packageManager = await resolvePm(stack, runtime, flags.pm, yes);
 
   const targetDir = resolve(process.cwd(), projectName);
-  if (dirIsNonEmpty(targetDir) && !yes) {
+  if (dirIsNonEmpty(targetDir)) {
+    if (yes) {
+      fail(`Directory "${projectName}/" is not empty. Choose an empty directory or run interactively to confirm overwrite.`);
+    }
     const go = cancelled<boolean | symbol>(
       await p.confirm({
         message: `"${projectName}/" is not empty. Scaffold into it anyway?`,

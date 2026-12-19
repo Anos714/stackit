@@ -1,18 +1,21 @@
+import { useId } from "react";
+
 /**
  * stackit mark — three stacked layers (frontend · api · database)
  * on a volt tile, with a blinking terminal cursor on the wordmark.
  */
 export function LogoMark({ size = 32 }: { size?: number }) {
+  const gradId = useId();
   return (
     <svg width={size} height={size} viewBox="0 0 32 32" role="img" aria-label="stackit logo">
       <defs>
-        <linearGradient id="stackit-volt" x1="0" y1="0" x2="32" y2="32">
+        <linearGradient id={gradId} x1="0" y1="0" x2="32" y2="32">
           <stop offset="0" stopColor="#e9ffb8" />
           <stop offset="0.55" stopColor="#bef264" />
           <stop offset="1" stopColor="#84cc16" />
         </linearGradient>
       </defs>
-      <rect x="1" y="1" width="30" height="30" rx="8" fill="url(#stackit-volt)" />
+      <rect x="1" y="1" width="30" height="30" rx="8" fill={`url(#${gradId})`} />
       <rect
         x="1"
         y="1"

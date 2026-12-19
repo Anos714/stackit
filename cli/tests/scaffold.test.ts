@@ -234,7 +234,10 @@ describe("buildFileMap", () => {
     expect(files["server/package.json"]).not.toContain("mongoose");
     expect(files["server/src/auth/auth.controller.ts"]).toContain('@Post("refresh")');
     expect(files["server/src/auth/auth.service.ts"]).toContain("argon2.hash");
-    expect(files["server/src/auth/auth.service.ts"]).toContain("revoked = true");
+    expect(files["server/src/auth/auth.service.ts"]).toContain("revoked: true");
+    expect(files["server/src/users/user.entity.ts"]).toContain("select: false");
+    expect(files["server/src/config/env.ts"]).toContain("TYPEORM_SYNC=false in production");
+    expect(files["server/src/database/migrations/1730000000000-InitialSchema.ts"]).toContain("ON DELETE CASCADE");
     expect(files["server/src/users/user-response.ts"]).toContain("full_name");
     expect(files["server/test/app.e2e-spec.ts"]).toContain("better-sqlite3");
     expect(files["server/test/app.e2e-spec.ts"]).toContain("/api/auth/refresh");
@@ -247,6 +250,36 @@ describe("buildFileMap", () => {
     expect(files["server/.env.example"]).toContain("DATABASE_URL");
     expect(files["server/.env.example"]).toContain("JWT_SECRET");
     expect(files["README.md"]).toContain("NestJS");
+  });
+
+  test("security and reliability invariants across templates", () => {
+    for (const stack of STACK_IDS) {
+      const o =
+        stack === "go-fiber"
+          ? opts({ stack, language: "go", runtime: "go", packageManager: "npm" })
+          : stack === "fastapi"
+            ? opts({ stack, language: "python", runtime: "python", packageManager: "npm" })
+            : opts({ stack, packageManager: "bun" });
+      const files = buildFileMap(o);
+      expect(files["README.md"], `${stack}: README should not use --prefix`).not.toContain("--prefix");
+      expect(files["docker-compose.yml"], `${stack}: DB port bound to localhost`).toContain("127.0.0.1:");
+    }
+
+    const mern = buildFileMap(opts({ stack: "mern" }));
+    expect(mern["server/package.json"]).toContain('"@types/express": "^4.17.21"');
+
+    const hono = buildFileMap(opts({ stack: "hono-pg" }));
+    expect(hono["server/src/routes/users.ts"]).toContain("23505");
+    expect(hono["server/src/routes/users.ts"]).toContain("ready = null");
+
+    const go = buildFileMap(opts({ stack: "go-fiber", language: "go", runtime: "go" }));
+    expect(go["server/internal/handlers/users.go"]).toContain("rows.Err()");
+    expect(go["server/internal/handlers/users.go"]).toContain("memory = []models.User{}");
+
+    const fastapi = buildFileMap(opts({ stack: "fastapi", language: "python", runtime: "python" }));
+    expect(fastapi["server/app/services/auth.py"]).toContain("RefreshToken.revoked.is_(False)");
+    expect(fastapi["server/app/services/auth.py"]).toContain("expires_at <= datetime.now(UTC)");
+    expect(fastapi["client/lib/api.ts"]).toContain("refreshInFlight");
   });
 
   test("every template file is non-empty", () => {

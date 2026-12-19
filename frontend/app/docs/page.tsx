@@ -90,7 +90,7 @@ stackit create my-app`}
             </p>
             <CodeBlock
               title="terminal"
-              code={`git clone <your-repo-url> stackit
+              code={`git clone https://github.com/Anos714/stackit.git stackit
 cd stackit/cli
 bun install`}
             />

@@ -56,9 +56,7 @@ export function SectionHeading({
   const centered = align === "center";
   return (
     <Reveal className={centered ? "mx-auto max-w-2xl text-center" : "max-w-2xl"}>
-      <p
-        className={`font-mono text-xs font-medium uppercase tracking-[0.2em] text-volt-400 ${centered ? "" : ""}`}
-      >
+      <p className="font-mono text-xs font-medium uppercase tracking-[0.2em] text-volt-400">
         <span className="text-zinc-600">$ </span>
         {kicker}
       </p>

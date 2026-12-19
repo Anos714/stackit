@@ -60,7 +60,7 @@ export function Footer() {
           <FooterCol
             title="Project"
             links={[
-              ["README", "/docs"],
+              ["README", `${GITHUB}#readme`],
               ["npm package", NPM_PKG],
               ["GitHub", GITHUB],
             ]}
