@@ -11,7 +11,7 @@ const STEPS = [
   {
     n: "02",
     title: "CLI checks your machine",
-    body: "Node, Bun, Go versions verified before a single file is written. Missing something? You get the exact install hint.",
+    body: "Node, Bun, Go, Python, Rust, Java, PHP, .NET and Ruby runtimes checked before a single file is written. Missing something? You get the exact install hint.",
   },
   {
     n: "03",

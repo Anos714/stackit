@@ -47,8 +47,8 @@ export default function OgImage() {
       <div style={{ marginTop: 20, fontSize: 34, color: "#bef264", fontWeight: 600 }}>
         Full-stack apps, scaffolded right.
       </div>
-      <div style={{ marginTop: 12, fontSize: 24, color: "#a1a1aa" }}>
-        MERN · PERN · Hono + Postgres · Go + Fiber · FastAPI · NestJS + Next.js
+      <div style={{ marginTop: 12, fontSize: 22, color: "#a1a1aa", lineHeight: 1.5 }}>
+        14 stacks · MERN · PERN · Hono · Elysia · NestJS · Go Fiber · Go chi · Rust Axum · FastAPI · Spring Boot · Laravel · .NET 9 · Rails 8 · Expo
       </div>
 
       <div

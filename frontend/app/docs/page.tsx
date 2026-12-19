@@ -95,7 +95,8 @@ cd stackit/cli
 bun install`}
             />
             <p>
-              Per-stack runtimes (Node 20+, Bun 1.2+, Go 1.24+, Python 3.11+) are checked automatically
+              Per-stack runtimes (Node 20+, Bun 1.2+, Go 1.24+, Python 3.11+, Rust/Cargo, Java 21 +
+              Maven, PHP 8.3 + Composer, .NET 9 SDK, Ruby 3.3 + Bundler) are checked automatically
               before scaffolding.
             </p>
           </DocSection>
@@ -119,7 +120,31 @@ bunx create-stackit-app@latest create go-api --stack go-fiber -y
 bunx create-stackit-app@latest create my-api --stack fastapi -y
 
 # NestJS + Next.js with real auth (language/runtime auto-resolve to typescript/node)
-bunx create-stackit-app@latest create nest-api --stack nestjs -y`}
+bunx create-stackit-app@latest create nest-api --stack nestjs -y
+
+# Elysia + Drizzle (Bun-native + Swagger + Argon2id auth)
+bunx create-stackit-app@latest create elysia-app --stack elysia-drizzle -y
+
+# Go idiomatic (chi + pgx + sqlc + goose + Next.js)
+bunx create-stackit-app@latest create chi-api --stack go-chi-sqlc -y
+
+# Rust Axum + SQLx + Next.js
+bunx create-stackit-app@latest create axum-api --stack axum-sqlx -y
+
+# Spring Boot 3 (Java 21 + Spring Security + Flyway + RBAC)
+bunx create-stackit-app@latest create spring-app --stack spring-boot -y
+
+# Laravel 12 API + Mailpit + Next.js
+bunx create-stackit-app@latest create laravel-app --stack laravel -y
+
+# ASP.NET Core 9 Minimal APIs + EF Core + Scalar + Next.js
+bunx create-stackit-app@latest create dotnet-app --stack dotnet-nextjs -y
+
+# Ruby on Rails 8 API + Solid Queue + Next.js
+bunx create-stackit-app@latest create rails-app --stack rails-nextjs -y
+
+# Expo React Native + Hono/Drizzle Bun API
+bunx create-stackit-app@latest create mobile-app --stack expo-api -y`}
             />
           </DocSection>
 
@@ -176,7 +201,7 @@ bunx create-stackit-app@latest create nest-api --stack nestjs -y`}
             </DocSection>
 
             <DocSection id="stacks" kicker="stacks" title="Stacks">
-              <p>Six stacks, each a frontend plus a backend with its own database:</p>
+              <p>Fourteen stacks, each a frontend (or Expo mobile app) plus a backend with its own database:</p>
               <div className="grid gap-3 sm:grid-cols-2">
                 {STACKS.map((s) => (
                   <div
@@ -226,8 +251,16 @@ bunx create-stackit-app@latest create nest-api --stack nestjs -y`}
 └── .env.example`}
               />
               <p>Go + Fiber instead generates <code>server/cmd/api/main.go</code> plus <code className="break-all">server/internal/{"{config,db,handlers,middleware,models,routes}"}</code> and a Makefile.</p>
+              <p>Go chi + sqlc uses idiomatic <code>chi</code> + <code>pgx</code> with pre-generated <code>sqlc</code> queries, <code>goose</code> SQL migrations, <code>slog</code> structured logging, Argon2id auth, JWT rotation and graceful shutdown.</p>
               <p>FastAPI ships a Python API in <code>server/app/</code> (<code>core · db · models · schemas · services · api</code>), Alembic migrations, a pytest suite and a Next.js (App Router) client that signs up, signs in and loads <code>/api/auth/me</code> through a <code>/api</code> rewrite.</p>
               <p>NestJS ships modules in <code>server/src/</code> (<code>auth · users · health · config · common · database</code>), TypeORM entities with a production migration, a Jest e2e suite on in-memory SQLite, and the same Next.js auth client talking to <code>:5000</code> through the <code>/api</code> rewrite.</p>
+              <p>Elysia + Drizzle runs on Bun with <code>Bun.password</code> Argon2id, JWT rotation, rate limiting, Swagger UI at <code>/swagger</code>, a <code>bun test</code> SQLite e2e suite and the Next.js client.</p>
+              <p>Rust Axum + SQLx pairs Axum 0.8 + SQLx 0.8 (rustls) + Argon2 + <code>tower-http</code> with integration tests and the Next.js client.</p>
+              <p>Spring Boot 3 (Java 21) ships Spring Security 6, Flyway migrations, RBAC (<code>@PreAuthorize</code>), Swagger UI at <code>/swagger-ui.html</code> and MockMvc tests on H2.</p>
+              <p>Laravel 12 API uses <code>firebase/php-jwt</code> with atomic refresh rotation, Form Requests, API Resources, Mailpit in Compose (<code>:8025</code>) and PHPUnit feature tests.</p>
+              <p>.NET 9 Minimal APIs uses EF Core, Scalar OpenAPI at <code>/scalar/v1</code>, atomic token revocation via <code>ExecuteUpdateAsync</code> and xUnit tests on SQLite.</p>
+              <p>Rails 8 API includes Solid Queue job scaffolding, bcrypt, JWT rotation, RSpec request specs and RuboCop config.</p>
+              <p>Expo + API replaces <code>client/</code> with <code>mobile/</code> (Expo SDK 53, <code>expo-secure-store</code>, single-flight refresh) wired to a Bun Hono + Drizzle backend.</p>
             </DocSection>
 
             <DocSection id="run" kicker="run" title="Running it">
@@ -240,9 +273,9 @@ bun run dev                   # (or npm/pnpm/yarn run dev) → client + server`}
               />
               <div className="grid gap-3 sm:grid-cols-3">
                 {[
-                  ["Frontend", "http://localhost:5173 · FastAPI / NestJS → :3000"],
-                  ["API", "http://localhost:5000"],
-                  ["Health", "http://localhost:5000/api/health"],
+                  ["Frontend / Mobile", "Vite :5173 · Next.js :3000 · Expo Go"],
+                  ["API & Docs", ":5000 · /swagger · /swagger-ui.html · /scalar/v1"],
+                  ["Health & Mail", ":5000/api/health · Mailpit :8025 (Laravel)"],
                 ].map(([k, v]) => (
                   <div
                     key={k}
@@ -285,11 +318,16 @@ bun run dev                   # (or npm/pnpm/yarn run dev) → client + server`}
                   The dev proxy points at <code>http://localhost:5000</code>. Make sure the server is
                   running, or set <code>VITE_API_URL</code> in <code>client/.env</code>.
                 </Note>
-                <Note title="Next.js shows “API offline” (FastAPI / NestJS stacks)">
+                <Note title="Next.js shows “API offline” (auth-ready stacks)">
                   The rewrite in <code>client/next.config.ts</code> points at{" "}
                   <code>http://localhost:5000</code>. Start the API, or set{" "}
                   <code>API_URL</code> in <code>client/.env</code> and restart{" "}
                   <code>next dev</code>.
+                </Note>
+                <Note title="Optional tool warning (mvn / composer / bundle)">
+                  If a build tool like Maven, Composer or Bundler isn&apos;t installed yet, the CLI
+                  still lets you scaffold with a warning — install the missing tool (or use Docker)
+                  before running install/dev commands inside <code>server/</code>.
                 </Note>
               </div>
             </DocSection>

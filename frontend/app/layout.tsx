@@ -9,7 +9,7 @@ import "./globals.css";
 
 const SITE_URL = "https://stackitcli.vercel.app";
 const SITE_NAME = "stackit";
-const TAGLINE = "Scaffold full-stack apps in one command — MERN, PERN, Hono + Postgres, Go + Fiber, FastAPI, NestJS + Next.js.";
+const TAGLINE = "Scaffold full-stack apps in one command — 14 stacks across Node, Bun, Go, Python, Rust, Java, PHP, .NET, Ruby & Expo.";
 
 const display = Space_Grotesk({
   variable: "--f-display",
@@ -36,17 +36,29 @@ export const metadata: Metadata = {
     template: "%s — stackit",
   },
   description:
-    "Opinionated full-stack scaffolder. MERN, PERN, React + Hono + Postgres, Go + Fiber, FastAPI, NestJS + Next.js — best-practice monorepos with validation, auth, Docker and docs.",
+    "Opinionated full-stack scaffolder. 14 production stacks — MERN, PERN, Hono, Elysia + Drizzle, NestJS, Go Fiber, Go chi + sqlc, Rust Axum, FastAPI, Spring Boot, Laravel 12, .NET 9, Rails 8 and Expo — with validation, auth, Docker and docs.",
   keywords: [
     "scaffolder",
     "mern",
     "pern",
     "hono",
+    "elysia",
+    "drizzle",
     "go fiber",
+    "go chi",
+    "sqlc",
+    "rust",
+    "axum",
+    "sqlx",
     "fastapi",
     "nestjs",
-    "nestjs + nextjs",
-    "nestjs + next.js",
+    "spring boot",
+    "laravel",
+    "dotnet",
+    "rails",
+    "expo",
+    "react native",
+    "next.js",
     "python",
     "cli",
     "bun",
