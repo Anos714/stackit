@@ -18,7 +18,7 @@ function serverPackageJson(o: ProjectOptions, db: DbKind): string {
     ...(t ? { typescript: "^5.8.3" } : {}),
     ...(bun ? {} : t ? { tsx: "^4.19.2" } : {}),
     ...(db === "postgres" && t ? { "@types/pg": "^8.11.0" } : {}),
-    ...(t ? { "@types/express": "^5.0.0", "@types/cors": "^2.8.17", "@types/node": "^22.10.0" } : {}),
+    ...(t ? { "@types/express": "^4.17.21", "@types/cors": "^2.8.17", "@types/node": "^22.10.0" } : {}),
   };
   const e = ext(o);
   return JSON.stringify(
@@ -76,6 +76,9 @@ export async function connectDb() {
 import { env } from "./env.js";
 
 export const pool = new Pool({ connectionString: env.DATABASE_URL });
+pool.on("error", (err) => {
+  console.error("Unexpected PostgreSQL pool error:", err);
+});
 
 export async function connectDb(): Promise<void> {
   const client = await pool.connect();
@@ -92,6 +95,9 @@ import { env } from "./env.js";
 
 const { Pool } = pg;
 export const pool = new Pool({ connectionString: env.DATABASE_URL });
+pool.on("error", (err) => {
+  console.error("Unexpected PostgreSQL pool error:", err);
+});
 
 export async function connectDb() {
   const client = await pool.connect();
@@ -118,7 +124,8 @@ function required(name: string): string {
 }
 
 export const env = {
-  PORT: Number(process.env.PORT ?? 5000),
+  NODE_ENV: process.env.NODE_ENV ?? "development",
+  PORT: Number(process.env.PORT) || 5000,
   CLIENT_URL: process.env.CLIENT_URL ?? "http://localhost:5173",
   ${varName}: process.env.${varName} ?? "",
 };
@@ -130,7 +137,8 @@ export function assertDbEnv(): void {
     : `import "dotenv/config";
 
 export const env = {
-  PORT: Number(process.env.PORT ?? 5000),
+  NODE_ENV: process.env.NODE_ENV ?? "development",
+  PORT: Number(process.env.PORT) || 5000,
   CLIENT_URL: process.env.CLIENT_URL ?? "http://localhost:5173",
   ${varName}: process.env.${varName} ?? "",
 };
@@ -220,10 +228,17 @@ export const createUser = asyncHandler(async (req${t ? ": Request" : ""}, res${t
   return `${t ? 'import type { Request, Response } from "express";\n' : ""}${imp("asyncHandler")}
 import { pool } from "../config/db.js";
 import { CREATE_USERS_TABLE${t ? ", type User" : ""} } from "../models/user.js";
+import { ApiError } from "../utils/ApiError.js";
 
 let ready${t ? ": Promise<unknown> | null" : ""} = null;
 function ensureSchema() {
-  return (ready ??= pool.query(CREATE_USERS_TABLE));
+  if (!ready) {
+    ready = pool.query(CREATE_USERS_TABLE).catch((err) => {
+      ready = null;
+      throw err;
+    });
+  }
+  return ready;
 }
 
 export const listUsers = asyncHandler(async (_req${t ? ": Request" : ""}, res${t ? ": Response" : ""}) => {
@@ -236,11 +251,18 @@ export const listUsers = asyncHandler(async (_req${t ? ": Request" : ""}, res${t
 
 export const createUser = asyncHandler(async (req${t ? ": Request" : ""}, res${t ? ": Response" : ""}) => {
   await ensureSchema();
-  const { rows } = await pool.query(
-    'INSERT INTO users (name, email) VALUES ($1, $2) RETURNING id, name, email, created_at AS "createdAt"',
-    [req.body.name, req.body.email],
-  );
-  res.status(201).json({ data: rows[0]${t ? " as User" : ""} });
+  try {
+    const { rows } = await pool.query(
+      'INSERT INTO users (name, email) VALUES ($1, $2) RETURNING id, name, email, created_at AS "createdAt"',
+      [req.body.name, req.body.email],
+    );
+    res.status(201).json({ data: rows[0]${t ? " as User" : ""} });
+  } catch (err) {
+    if ((err${t ? " as { code?: string }" : ""})?.code === "23505") {
+      throw new ApiError(409, "Email already registered");
+    }
+    throw err;
+  }
 });
 `;
 }
@@ -305,7 +327,15 @@ export function errorHandler(err: unknown, _req: Request, res: Response, _next: 
     return;
   }
   const status = typeof (err as { status?: unknown }).status === "number" ? (err as { status: number }).status : 500;
-  res.status(status).json({ error: err instanceof Error ? err.message : "Internal server error" });
+  const cause = (err as { cause?: unknown }).cause;
+  const isProd = process.env.NODE_ENV === "production";
+  const message =
+    status >= 500 && isProd
+      ? "Internal server error"
+      : err instanceof Error
+        ? err.message
+        : "Internal server error";
+  res.status(status).json(cause !== undefined && status < 500 ? { error: message, details: cause } : { error: message });
 }
 `
       : `export function errorHandler(err, _req, res, _next) {
@@ -315,7 +345,14 @@ export function errorHandler(err: unknown, _req: Request, res: Response, _next: 
     return;
   }
   const status = typeof err?.status === "number" ? err.status : 500;
-  res.status(status).json({ error: err instanceof Error ? err.message : "Internal server error" });
+  const isProd = process.env.NODE_ENV === "production";
+  const message =
+    status >= 500 && isProd
+      ? "Internal server error"
+      : err instanceof Error
+        ? err.message
+        : "Internal server error";
+  res.status(status).json(err?.cause !== undefined && status < 500 ? { error: message, details: err.cause } : { error: message });
 }
 `,
     [`server/src/middlewares/validate.${e}`]: t
@@ -342,7 +379,7 @@ export function validate(schema) {
   return (req, _res, next) => {
     const parsed = schema.safeParse({ body: req.body, query: req.query, params: req.params });
     if (!parsed.success) {
-      next(Object.assign(new Error("Invalid request"), { status: 400 }));
+      next(Object.assign(new Error("Invalid request"), { status: 400, cause: parsed.error.flatten() }));
       return;
     }
     req.body = parsed.data.body;
@@ -439,7 +476,7 @@ export function expressFiles(o: ProjectOptions, db: DbKind): FileMap {
   mongo:
     image: mongo:7
     restart: unless-stopped
-    ports: ["27017:27017"]
+    ports: ["127.0.0.1:27017:27017"]
     volumes: ["mongo-data:/data/db"]
 volumes:
   mongo-data:
@@ -448,7 +485,7 @@ volumes:
   postgres:
     image: postgres:16
     restart: unless-stopped
-    ports: ["5432:5432"]
+    ports: ["127.0.0.1:5432:5432"]
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres

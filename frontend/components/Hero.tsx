@@ -8,7 +8,7 @@ import { Reveal } from "./Reveal";
 
 const STATS: { node: React.ReactNode; label: string }[] = [
   { node: <CountUp value={6} />, label: "production stacks" },
-  { node: <CountUp value={43} />, label: "files per scaffold" },
+  { node: <CountUp value={49} />, label: "files per scaffold" },
   { node: <>30s</>, label: "idea → running app" },
   { node: <CountUp value={0} />, label: "config to write" },
 ];

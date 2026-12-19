@@ -1,7 +1,7 @@
 "use client";
 
 import { Check, Copy } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 export function CodeBlock({
   code,
@@ -15,6 +15,13 @@ export function CodeBlock({
   compact?: boolean;
 }) {
   const [copied, setCopied] = useState(false);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+    };
+  }, []);
 
   async function copy() {
     try {
@@ -28,7 +35,8 @@ export function CodeBlock({
       document.body.removeChild(ta);
     }
     setCopied(true);
-    setTimeout(() => setCopied(false), 1600);
+    if (timerRef.current) clearTimeout(timerRef.current);
+    timerRef.current = setTimeout(() => setCopied(false), 1600);
   }
 
   return (
@@ -54,6 +62,7 @@ export function CodeBlock({
         <code>{code}</code>
       </pre>
       <button
+        type="button"
         onClick={copy}
         aria-label="Copy to clipboard"
         className="absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-zinc-400 opacity-100 backdrop-blur transition-all hover:border-volt-400/40 hover:text-volt-300 focus:opacity-100 focus:outline-none sm:opacity-0 sm:group-hover:opacity-100"

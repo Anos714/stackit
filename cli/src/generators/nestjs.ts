@@ -197,6 +197,8 @@ async function bootstrap(): Promise<void> {
 void bootstrap();
 `;
 
+const DEV_JWT_SECRET = "dev-only-change-me-replace-before-production-32b";
+
 const ENV_TS = `import { z } from "zod";
 
 const envSchema = z.object({
@@ -220,7 +222,16 @@ export function validateEnv(config: Record<string, unknown>): Env {
       .join("; ");
     throw new Error("Invalid environment configuration — " + issues);
   }
-  return parsed.data;
+  const data = parsed.data;
+  if (data.NODE_ENV === "production") {
+    if (data.JWT_SECRET === "${DEV_JWT_SECRET}") {
+      throw new Error("Invalid environment configuration — set a real JWT_SECRET in production");
+    }
+    if (data.TYPEORM_SYNC === "true") {
+      throw new Error("Invalid environment configuration — set TYPEORM_SYNC=false in production");
+    }
+  }
+  return data;
 }
 `;
 
@@ -323,7 +334,7 @@ export class User {
   @Column({ name: "full_name", length: 80 })
   fullName!: string;
 
-  @Column({ name: "hashed_password" })
+  @Column({ name: "hashed_password", select: false })
   hashedPassword!: string;
 
   @Column({ name: "is_active", default: true })
@@ -527,13 +538,22 @@ export class AuthService {
 
     try {
       return await this.users.save(user);
-    } catch {
-      throw new ConflictException("Email already registered");
+    } catch (err) {
+      const code = (err as { code?: string; driverError?: { code?: string } })?.code ??
+        (err as { driverError?: { code?: string } })?.driverError?.code;
+      if (code === "23505" || code === "SQLITE_CONSTRAINT_UNIQUE" || code === "SQLITE_CONSTRAINT") {
+        throw new ConflictException("Email already registered");
+      }
+      throw err;
     }
   }
 
   async login(email: string, password: string): Promise<TokenPair> {
-    const user = await this.users.findOne({ where: { email: email.toLowerCase() } });
+    const user = await this.users
+      .createQueryBuilder("user")
+      .addSelect("user.hashedPassword")
+      .where("user.email = :email", { email: email.toLowerCase() })
+      .getOne();
     if (!user || !(await argon2.verify(user.hashedPassword, password))) {
       throw new UnauthorizedException("Incorrect email or password");
     }
@@ -567,14 +587,23 @@ export class AuthService {
     if (!stored || stored.revoked) {
       throw new UnauthorizedException("Refresh token has been revoked");
     }
+    if (stored.expiresAt.getTime() <= Date.now()) {
+      throw new UnauthorizedException("Refresh token has expired");
+    }
 
     const user = await this.users.findOne({ where: { id: payload.sub } });
     if (!user || !user.isActive) {
       throw new UnauthorizedException("User not found or inactive");
     }
 
-    stored.revoked = true;
-    await this.refreshTokens.save(stored);
+    // Atomic conditional update prevents concurrent refresh-token replay.
+    const result = await this.refreshTokens.update(
+      { id: stored.id, revoked: false },
+      { revoked: true },
+    );
+    if (result.affected !== 1) {
+      throw new UnauthorizedException("Refresh token has been revoked");
+    }
 
     return this.issueTokens(user);
   }
@@ -806,7 +835,7 @@ export class InitialSchema1730000000000 implements MigrationInterface {
       'CREATE TABLE "users" ("id" character varying(36) NOT NULL, "email" character varying NOT NULL, "full_name" character varying(80) NOT NULL, "hashed_password" character varying NOT NULL, "is_active" boolean NOT NULL DEFAULT true, "created_at" TIMESTAMP NOT NULL DEFAULT now(), CONSTRAINT "UQ_users_email" UNIQUE ("email"), CONSTRAINT "PK_users" PRIMARY KEY ("id"))',
     );
     await queryRunner.query(
-      'CREATE TABLE "refresh_tokens" ("id" character varying(36) NOT NULL, "user_id" character varying(36) NOT NULL, "jti" character varying(64) NOT NULL, "revoked" boolean NOT NULL DEFAULT false, "expires_at" TIMESTAMP NOT NULL, "created_at" TIMESTAMP NOT NULL DEFAULT now(), CONSTRAINT "UQ_refresh_tokens_jti" UNIQUE ("jti"), CONSTRAINT "PK_refresh_tokens" PRIMARY KEY ("id"))',
+      'CREATE TABLE "refresh_tokens" ("id" character varying(36) NOT NULL, "user_id" character varying(36) NOT NULL, "jti" character varying(64) NOT NULL, "revoked" boolean NOT NULL DEFAULT false, "expires_at" TIMESTAMP NOT NULL, "created_at" TIMESTAMP NOT NULL DEFAULT now(), CONSTRAINT "UQ_refresh_tokens_jti" UNIQUE ("jti"), CONSTRAINT "FK_refresh_tokens_user_id" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE CASCADE, CONSTRAINT "PK_refresh_tokens" PRIMARY KEY ("id"))',
     );
     await queryRunner.query(
       'CREATE INDEX "IDX_refresh_tokens_user_id" ON "refresh_tokens" ("user_id")',
@@ -979,7 +1008,7 @@ const COMPOSE = `services:
   postgres:
     image: postgres:16
     restart: unless-stopped
-    ports: ["5432:5432"]
+    ports: ["127.0.0.1:5432:5432"]
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres

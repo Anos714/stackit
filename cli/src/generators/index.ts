@@ -123,9 +123,10 @@ async function installDeps(o: ProjectOptions, dir: string): Promise<void> {
 
 
   const pm = o.packageManager;
+  const allowScripts = o.stack === "nestjs";
   for (const sub of ["", "client", "server"]) {
     const cwd = sub ? `${dir}/${sub}` : dir;
-    const { code } = await run(pm, installArgs(pm), cwd);
+    const { code } = await run(pm, installArgs(pm, allowScripts && sub === "server"), cwd);
     if (code !== 0) throw new Error(`${pm} install failed in ${sub || "root"}/`);
   }
 }
@@ -174,11 +175,15 @@ async function installPythonDeps(dir: string): Promise<void> {
 }
 
 /** Write the scaffold, then optionally git-init and install dependencies. */
-export async function generateProject(o: ProjectOptions): Promise<GenerateResult> {
+export async function generateProject(
+  o: ProjectOptions,
+  hooks?: { onFilesWritten?: (fileCount: number) => void },
+): Promise<GenerateResult> {
   if (!existsSync(o.targetDir)) await mkdir(o.targetDir, { recursive: true });
 
   const files = buildFileMap(o);
   const fileCount = await writeFiles(o.targetDir, files);
+  hooks?.onFilesWritten?.(fileCount);
 
   let gitInit = false;
   if (o.git) gitInit = await initGit(o.targetDir);

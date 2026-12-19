@@ -19,9 +19,10 @@ export function CountUp({
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
+    let rafId = 0;
     const io = new IntersectionObserver(
       (entries) => {
-        if (entries[0].isIntersecting && !started.current) {
+        if (entries[0]?.isIntersecting && !started.current) {
           started.current = true;
           if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
             setN(value);
@@ -31,16 +32,19 @@ export function CountUp({
           const tick = (t: number) => {
             const p = Math.min((t - t0) / duration, 1);
             setN(Math.round(value * (1 - Math.pow(1 - p, 3))));
-            if (p < 1) requestAnimationFrame(tick);
+            if (p < 1) rafId = requestAnimationFrame(tick);
           };
-          requestAnimationFrame(tick);
+          rafId = requestAnimationFrame(tick);
           io.disconnect();
         }
       },
       { threshold: 0.4 },
     );
     io.observe(el);
-    return () => io.disconnect();
+    return () => {
+      io.disconnect();
+      if (rafId) cancelAnimationFrame(rafId);
+    };
   }, [value, duration]);
 
   return (

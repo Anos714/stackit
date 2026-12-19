@@ -11,8 +11,8 @@ import type { ProjectOptions } from "../../types/index.ts";
 export const createCommand = new Command("create")
   .argument("[project-name]", "name of the project directory to create")
   .option("--stack <stack>", "stack: mern | pern | hono-pg | go-fiber | fastapi | nestjs")
-  .option("--language <lang>", "language: typescript | javascript (go stacks use go)")
-  .option("--runtime <runtime>", "runtime: node | bun (go-fiber uses go)")
+  .option("--language <lang>", "language: typescript | javascript (go-fiber→go, fastapi→python, nestjs→typescript)")
+  .option("--runtime <runtime>", "runtime: node | bun (go-fiber→go, fastapi→python, nestjs→node)")
   .option("--pm <pm>", "package manager: npm | pnpm | yarn | bun")
   .option("-y, --yes", "skip prompts, use defaults/flags")
   .option("--no-install", "skip dependency installation")
@@ -50,11 +50,19 @@ export const createCommand = new Command("create")
     }
 
     const genSpinner = yoctoSpinner({ text: `Scaffolding ${options.projectName}…` }).start();
+    let spinnerStopped = false;
     try {
-      const result = await generateProject(options);
-      genSpinner.success(`Scaffolded ${result.fileCount} files → ${result.targetDir}`);
+      const result = await generateProject(options, {
+        onFilesWritten: (fileCount) => {
+          spinnerStopped = true;
+          genSpinner.success(`Wrote ${fileCount} files → ${options.targetDir}`);
+        },
+      });
+      if (!spinnerStopped) {
+        genSpinner.success(`Scaffolded ${result.fileCount} files → ${result.targetDir}`);
+      }
     } catch (err) {
-      genSpinner.error("Scaffolding failed");
+      if (!spinnerStopped) genSpinner.error("Scaffolding failed");
       throw err;
     }
 
