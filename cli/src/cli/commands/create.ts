@@ -42,7 +42,15 @@ export const createCommand = new Command("create")
     }
 
     const envSpinner = yoctoSpinner({ text: "Checking environment…" }).start();
-    const warnings = await validateEnvironment(options);
+    let warnings: string[];
+    try {
+      warnings = await validateEnvironment(options);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      envSpinner.error("Environment check failed");
+      p.cancel(msg);
+      process.exit(1);
+    }
     if (warnings.length === 0) envSpinner.success("Environment looks good");
     else {
       envSpinner.warning("Environment has warnings");
