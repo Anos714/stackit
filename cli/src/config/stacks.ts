@@ -179,6 +179,22 @@ export const STACKS: Record<StackId, StackDef> = {
       { tool: "node", minVersion: "20.0.0", hint: "https://nodejs.org — needed for the Next.js frontend" },
     ],
   },
+  laravel: {
+    id: "laravel",
+    label: "Laravel API + Next.js",
+    description: "Next.js (App Router) + Laravel 12 API + Postgres + Mailpit + JWT rotation",
+    frontend: "nextjs",
+    backend: "laravel",
+    database: "postgres",
+    languages: ["php"] as const,
+    runtimes: ["php"] as const,
+    packageManagers: ALL_PM,
+    defaultRuntime: "php",
+    requirements: [
+      { tool: "php", minVersion: "8.3.0", hint: "https://php.net — PHP >= 8.3" },
+      { tool: "node", minVersion: "20.0.0", hint: "https://nodejs.org — needed for the Next.js frontend" },
+    ],
+  },
 } as const;
 
 export const STACK_IDS = Object.keys(STACKS) as StackId[];

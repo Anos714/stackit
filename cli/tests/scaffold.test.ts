@@ -18,7 +18,7 @@ function opts(over: Partial<ProjectOptions> = {}): ProjectOptions {
 }
 
 describe("stack registry", () => {
-  test("ships eleven stacks", () => {
+  test("ships twelve stacks", () => {
     expect(STACK_IDS).toEqual([
       "mern",
       "pern",
@@ -31,6 +31,7 @@ describe("stack registry", () => {
       "axum-sqlx",
       "expo-api",
       "spring-boot",
+      "laravel",
     ]);
   });
 
@@ -389,6 +390,28 @@ describe("buildFileMap", () => {
     expect(files["server/src/main/java/com/example/api/repository/RefreshTokenRepository.java"]).toContain("AND t.revoked = false");
   });
 
+  test("laravel emits api with jwt rotation, mailpit, form requests, resources and shared client", () => {
+    const files = buildFileMap(opts({ stack: "laravel", language: "php", runtime: "php", packageManager: "npm" }));
+    const keys = Object.keys(files);
+    for (const f of [
+      "server/composer.json",
+      "server/routes/api.php",
+      "server/bootstrap/app.php",
+      "server/app/Services/JwtService.php",
+      "server/app/Http/Controllers/AuthController.php",
+      "server/app/Http/Requests/SignupRequest.php",
+      "server/app/Http/Resources/UserResource.php",
+      "server/tests/Feature/AuthFlowTest.php",
+      "server/Dockerfile",
+      "client/app/page.tsx",
+      "docker-compose.yml",
+    ]) {
+      expect(keys).toContain(f);
+    }
+    expect(files["docker-compose.yml"]).toContain("axllent/mailpit");
+    expect(files["server/app/Http/Controllers/AuthController.php"]).toContain("->where('revoked', false)");
+  });
+
   test("security and reliability invariants across templates", () => {
     for (const stack of STACK_IDS) {
       const o =
@@ -398,11 +421,13 @@ describe("buildFileMap", () => {
             ? opts({ stack, language: "rust", runtime: "rust", packageManager: "npm" })
             : stack === "spring-boot"
               ? opts({ stack, language: "java", runtime: "java", packageManager: "npm" })
-              : stack === "fastapi"
-                ? opts({ stack, language: "python", runtime: "python", packageManager: "npm" })
-                : stack === "elysia-drizzle" || stack === "expo-api"
-                  ? opts({ stack, language: "typescript", runtime: "bun", packageManager: "bun" })
-                  : opts({ stack, packageManager: "bun" });
+              : stack === "laravel"
+                ? opts({ stack, language: "php", runtime: "php", packageManager: "npm" })
+                : stack === "fastapi"
+                  ? opts({ stack, language: "python", runtime: "python", packageManager: "npm" })
+                  : stack === "elysia-drizzle" || stack === "expo-api"
+                    ? opts({ stack, language: "typescript", runtime: "bun", packageManager: "bun" })
+                    : opts({ stack, packageManager: "bun" });
       const files = buildFileMap(o);
       expect(files["README.md"], `${stack}: README should not use --prefix`).not.toContain("--prefix");
       expect(files["docker-compose.yml"], `${stack}: DB port bound to localhost`).toContain("127.0.0.1:");

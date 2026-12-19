@@ -42,6 +42,17 @@ export function nextSteps(targetDir: string, pm: string, install: boolean, stack
     return;
   }
 
+  if (stack === "laravel") {
+    console.log(`  ${pc.dim("$")} ${pc.bold("cp .env.example server/.env")}`);
+    console.log(`  ${pc.dim("$")} ${pc.bold("docker compose up -d")}  ${pc.dim("# Postgres :5432 + Mailpit :8025")}`);
+    if (!install) {
+      const cmd = pm === "npm" ? "npm install" : `${pm} install`;
+      console.log(`  ${pc.dim("$")} ${pc.bold(`${cmd} && cd server && composer install && php artisan key:generate && cd ../client && ${cmd} && cd ..`)}`);
+    }
+    console.log(`  ${pc.dim("$")} ${pc.bold(`${pm} run dev`)}  ${pc.dim("# Laravel :5000 + Next.js :3000")}`);
+    return;
+  }
+
   if (stack === "spring-boot") {
     console.log(`  ${pc.dim("$")} ${pc.bold("docker compose up -d")}  ${pc.dim("# Postgres on :5432")}`);
     if (!install) {

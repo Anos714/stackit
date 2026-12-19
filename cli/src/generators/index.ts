@@ -47,6 +47,12 @@ import {
 } from "./fastapi.ts";
 import { goFiberFiles } from "./gofiber.ts";
 import { honoFiles } from "./hono.ts";
+import {
+  LARAVEL_GITIGNORE_EXTRA,
+  laravelFiles,
+  laravelReadme,
+  laravelRootPackageJson,
+} from "./laravel.ts";
 import { NESTJS_GITIGNORE_EXTRA, nestjsFiles, nestjsReadme, nestjsRootPackageJson } from "./nestjs.ts";
 import {
   SPRING_GITIGNORE_EXTRA,
@@ -162,6 +168,18 @@ export function buildFileMap(o: ProjectOptions): FileMap {
     };
   }
 
+  if (o.stack === "laravel") {
+    const server = laravelFiles(o);
+    return {
+      [`package.json`]: laravelRootPackageJson(o),
+      [`.gitignore`]: ROOT_GITIGNORE + "\n" + LARAVEL_GITIGNORE_EXTRA,
+      [`README.md`]: laravelReadme(o),
+      [`.env.example`]: server[`server/.env.example`] as string,
+      ...nextClientFiles(o),
+      ...server,
+    };
+  }
+
   const backendLabel = stack.backend === "express" ? "Express" : "Hono";
   const dbLabel = stack.database === "mongodb" ? "MongoDB" : "PostgreSQL";
   const backendFiles = stack.backend === "express"
@@ -194,6 +212,19 @@ async function installDeps(o: ProjectOptions, dir: string): Promise<void> {
     if (tidy.code !== 0) throw new Error("go mod tidy failed in server/");
     const npmInstall = await run("npm", ["install", "--no-audit", "--no-fund"], `${dir}/client`);
     if (npmInstall.code !== 0) throw new Error("npm install failed in client/");
+    return;
+  }
+
+  if (o.stack === "laravel") {
+    const pm = o.packageManager;
+    const rootInstall = await run(pm, installArgs(pm), dir);
+    if (rootInstall.code !== 0) throw new Error(`${pm} install failed in root/`);
+    if (await canRun("composer")) {
+      const comp = await run("composer", ["install", "--no-interaction"], `${dir}/server`);
+      if (comp.code !== 0) throw new Error("composer install failed in server/");
+    }
+    const clientInstall = await run(pm, installArgs(pm), `${dir}/client`);
+    if (clientInstall.code !== 0) throw new Error(`${pm} install failed in client/`);
     return;
   }
 
