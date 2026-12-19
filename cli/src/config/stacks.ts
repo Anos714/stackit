@@ -115,6 +115,22 @@ export const STACKS: Record<StackId, StackDef> = {
       { tool: "bun", minVersion: "1.2.0", hint: "https://bun.sh — >= 1.2" },
     ],
   },
+  "go-chi-sqlc": {
+    id: "go-chi-sqlc",
+    label: "Go chi + sqlc",
+    description: "Next.js (App Router) + Go chi + pgx + sqlc + goose + Postgres, with real auth",
+    frontend: "nextjs",
+    backend: "chi",
+    database: "postgres",
+    languages: ["go"] as const,
+    runtimes: ["go"] as const,
+    packageManagers: ALL_PM,
+    defaultRuntime: "go",
+    requirements: [
+      { tool: "go", minVersion: "1.24.0", hint: "https://go.dev/dl — >= 1.24" },
+      { tool: "node", minVersion: "20.0.0", hint: "https://nodejs.org — needed for the Next.js frontend" },
+    ],
+  },
 } as const;
 
 export const STACK_IDS = Object.keys(STACKS) as StackId[];

@@ -134,6 +134,10 @@ jobs:
             args: "--stack elysia-drizzle"
             kind: elysia
             runner: bun
+          - name: go-chi-sqlc
+            args: "--stack go-chi-sqlc --pm npm"
+            kind: go-chi
+            runner: npm
 
     steps:
       - uses: actions/download-artifact@v4
@@ -146,7 +150,7 @@ jobs:
         with:
           node-version: "22"
 
-      - if: matrix.kind == 'go'
+      - if: matrix.kind == 'go' || matrix.kind == 'go-chi'
         uses: actions/setup-go@v5
         with:
           go-version: "1.24"
@@ -222,6 +226,15 @@ jobs:
           bun run typecheck
           bun run test
           bun run build
+
+      - name: Verify Go chi + sqlc stack
+        if: matrix.kind == 'go-chi'
+        working-directory: ${{ runner.temp }}/smoke/demo
+        shell: bash
+        run: |
+          npm run lint
+          npm run test
+          npm run build
 
   report:
     name: Track scheduled template rot

@@ -18,8 +18,17 @@ function opts(over: Partial<ProjectOptions> = {}): ProjectOptions {
 }
 
 describe("stack registry", () => {
-  test("ships seven stacks", () => {
-    expect(STACK_IDS).toEqual(["mern", "pern", "hono-pg", "go-fiber", "fastapi", "nestjs", "elysia-drizzle"]);
+  test("ships eight stacks", () => {
+    expect(STACK_IDS).toEqual([
+      "mern",
+      "pern",
+      "hono-pg",
+      "go-fiber",
+      "fastapi",
+      "nestjs",
+      "elysia-drizzle",
+      "go-chi-sqlc",
+    ]);
   });
 
   test("go-fiber only supports go", () => {
@@ -285,10 +294,34 @@ describe("buildFileMap", () => {
     expect(files["docker-compose.yml"]).toContain("127.0.0.1:5432:5432");
   });
 
+  test("go-chi-sqlc emits chi api, sqlc queries, goose migration, tests and shared Next.js client", () => {
+    const files = buildFileMap(opts({ stack: "go-chi-sqlc", language: "go", runtime: "go", packageManager: "npm" }));
+    const keys = Object.keys(files);
+    for (const f of [
+      "server/go.mod",
+      "server/sqlc.yaml",
+      "server/migrations/00001_initial.sql",
+      "server/internal/db/queries/auth.sql",
+      "server/internal/db/sqlc/auth.sql.go",
+      "server/internal/security/security.go",
+      "server/internal/server/server.go",
+      "server/internal/server/server_test.go",
+      "server/cmd/api/main.go",
+      "server/Dockerfile",
+      "client/app/page.tsx",
+      "docker-compose.yml",
+    ]) {
+      expect(keys).toContain(f);
+    }
+    expect(files["server/internal/security/security.go"]).toContain("argon2.IDKey");
+    expect(files["server/internal/db/sqlc/auth.sql.go"]).toContain("WHERE jti = $1 AND revoked = false");
+    expect(files["docker-compose.yml"]).toContain("127.0.0.1:5432:5432");
+  });
+
   test("security and reliability invariants across templates", () => {
     for (const stack of STACK_IDS) {
       const o =
-        stack === "go-fiber"
+        stack === "go-fiber" || stack === "go-chi-sqlc"
           ? opts({ stack, language: "go", runtime: "go", packageManager: "npm" })
           : stack === "fastapi"
             ? opts({ stack, language: "python", runtime: "python", packageManager: "npm" })

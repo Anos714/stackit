@@ -42,6 +42,17 @@ export function nextSteps(targetDir: string, pm: string, install: boolean, stack
     return;
   }
 
+  if (stack === "go-chi-sqlc") {
+    console.log(`  ${pc.dim("$")} ${pc.bold("cp .env.example server/.env")}`);
+    console.log(`  ${pc.dim("$")} ${pc.bold("docker compose up -d")}  ${pc.dim("# Postgres on :5432")}`);
+    if (!install) {
+      const cmd = pm === "npm" ? "npm install" : `${pm} install`;
+      console.log(`  ${pc.dim("$")} ${pc.bold(`${cmd} && cd server && go mod tidy && cd ../client && ${cmd} && cd ..`)}`);
+    }
+    console.log(`  ${pc.dim("$")} ${pc.bold(`${pm} run dev`)}  ${pc.dim("# Go chi :5000 + Next.js :3000")}`);
+    return;
+  }
+
   if (stack === "go-fiber") {
     if (!install) {
       console.log(`  ${pc.dim("$")} ${pc.bold("cd server && go mod tidy && cd ../client && npm install && cd ..")}`);

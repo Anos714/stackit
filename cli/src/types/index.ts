@@ -1,4 +1,12 @@
-export type StackId = "mern" | "pern" | "hono-pg" | "go-fiber" | "fastapi" | "nestjs" | "elysia-drizzle";
+export type StackId =
+  | "mern"
+  | "pern"
+  | "hono-pg"
+  | "go-fiber"
+  | "fastapi"
+  | "nestjs"
+  | "elysia-drizzle"
+  | "go-chi-sqlc";
 
 export type Language = "typescript" | "javascript" | "go" | "python";
 
@@ -28,7 +36,7 @@ export interface StackDef {
   label: string;
   description: string;
   frontend: "vite-react" | "nextjs";
-  backend: "express" | "hono" | "fiber" | "fastapi" | "nestjs" | "elysia";
+  backend: "express" | "hono" | "fiber" | "fastapi" | "nestjs" | "elysia" | "chi";
   database: "mongodb" | "postgres" | "none";
   languages: readonly Language[];
   runtimes: readonly Runtime[];

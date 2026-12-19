@@ -19,6 +19,12 @@ import {
   elysiaReadme,
   elysiaRootPackageJson,
 } from "./elysia.ts";
+import {
+  GOCHI_GITIGNORE_EXTRA,
+  goChiFiles,
+  goChiReadme,
+  goChiRootPackageJson,
+} from "./gochi.ts";
 import { expressFiles } from "./express.ts";
 import {
   FASTAPI_GITIGNORE_EXTRA,
@@ -91,6 +97,18 @@ export function buildFileMap(o: ProjectOptions): FileMap {
     };
   }
 
+  if (o.stack === "go-chi-sqlc") {
+    const server = goChiFiles(o);
+    return {
+      [`package.json`]: goChiRootPackageJson(o),
+      [`.gitignore`]: ROOT_GITIGNORE + "\n" + GOCHI_GITIGNORE_EXTRA,
+      [`README.md`]: goChiReadme(o),
+      [`.env.example`]: server[`server/.env.example`] as string,
+      ...nextClientFiles(o),
+      ...server,
+    };
+  }
+
   const backendLabel = stack.backend === "express" ? "Express" : "Hono";
   const dbLabel = stack.database === "mongodb" ? "MongoDB" : "PostgreSQL";
   const backendFiles = stack.backend === "express"
@@ -123,6 +141,17 @@ async function installDeps(o: ProjectOptions, dir: string): Promise<void> {
     if (tidy.code !== 0) throw new Error("go mod tidy failed in server/");
     const npmInstall = await run("npm", ["install", "--no-audit", "--no-fund"], `${dir}/client`);
     if (npmInstall.code !== 0) throw new Error("npm install failed in client/");
+    return;
+  }
+
+  if (o.stack === "go-chi-sqlc") {
+    const pm = o.packageManager;
+    const rootInstall = await run(pm, installArgs(pm), dir);
+    if (rootInstall.code !== 0) throw new Error(`${pm} install failed in root/`);
+    const tidy = await run("go", ["mod", "tidy"], `${dir}/server`);
+    if (tidy.code !== 0) throw new Error("go mod tidy failed in server/");
+    const clientInstall = await run(pm, installArgs(pm), `${dir}/client`);
+    if (clientInstall.code !== 0) throw new Error(`${pm} install failed in client/`);
     return;
   }
 

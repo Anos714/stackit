@@ -106,7 +106,7 @@ export async function validateEnvironment(options: ProjectOptions): Promise<stri
   }
 
   // 3. Go/FastAPI frontends still need node (and go-fiber installs client via npm).
-  if (options.stack === "go-fiber" || options.stack === "fastapi") {
+  if (options.stack === "go-fiber" || options.stack === "go-chi-sqlc" || options.stack === "fastapi") {
     const w = await warnTool("node", "20.0.0");
     if (w) warnings.push(`Frontend needs Node LTS: ${w}`);
   }
