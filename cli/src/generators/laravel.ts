@@ -42,7 +42,7 @@ export function laravelRootPackageJson(o: ProjectOptions): string {
           "db:up": "docker compose up -d",
           "db:down": "docker compose down",
           "db:migrate": "cd server && php artisan migrate",
-          test: "cd server && php artisan test",
+          test: "cd server && ./vendor/bin/phpunit",
           lint: "cd server && ./vendor/bin/pint --test",
           build: `cd client && ${runScript(pm, "build")}`,
         },
@@ -63,11 +63,12 @@ export function laravelFiles(o: ProjectOptions): FileMap {
   "license": "MIT",
   "require": {
     "php": "^8.3",
-    "firebase/php-jwt": "^6.11",
+    "firebase/php-jwt": "^7.0",
     "laravel/framework": "^12.0"
   },
   "require-dev": {
     "laravel/pint": "^1.21",
+    "mockery/mockery": "^1.6",
     "phpunit/phpunit": "^11.5"
   },
   "autoload": {
@@ -82,7 +83,7 @@ export function laravelFiles(o: ProjectOptions): FileMap {
     }
   },
   "scripts": {
-    "test": "php artisan test",
+    "test": "./vendor/bin/phpunit",
     "lint": "./vendor/bin/pint --test"
   },
   "config": {
@@ -640,11 +641,28 @@ Route::get('/users', [UsersController::class, 'index'])->middleware('jwt');
   <php>
     <env name="APP_ENV" value="testing"/>
     <env name="APP_KEY" value="base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="/>
+    <env name="CACHE_STORE" value="array"/>
     <env name="DB_CONNECTION" value="sqlite"/>
     <env name="DB_DATABASE" value=":memory:"/>
+    <env name="MAIL_MAILER" value="array"/>
     <env name="JWT_SECRET" value="test-secret-that-is-at-least-32-characters-long"/>
   </php>
 </phpunit>
+`,
+    "server/bootstrap/cache/.gitignore": `*\n!.gitignore\n`,
+    "server/storage/logs/.gitignore": `*\n!.gitignore\n`,
+    "server/storage/framework/cache/data/.gitignore": `*\n!.gitignore\n`,
+    "server/storage/framework/sessions/.gitignore": `*\n!.gitignore\n`,
+    "server/storage/framework/views/.gitignore": `*\n!.gitignore\n`,
+    "server/tests/TestCase.php": `<?php
+
+namespace Tests;
+
+use Illuminate\\Foundation\\Testing\\TestCase as BaseTestCase;
+
+abstract class TestCase extends BaseTestCase
+{
+}
 `,
     "server/tests/Feature/AuthFlowTest.php": `<?php
 

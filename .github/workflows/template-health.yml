@@ -189,7 +189,6 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
-          cache: maven
 
       - if: matrix.kind == 'laravel'
         uses: shivammathur/setup-php@v2
@@ -320,6 +319,7 @@ jobs:
         shell: bash
         run: |
           cd server && composer validate --strict && php -l routes/api.php && php -l app/Http/Controllers/AuthController.php && cd ..
+          npm run test
           npm run build
 
       - name: Verify ASP.NET Core 9 stack
