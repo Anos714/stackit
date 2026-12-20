@@ -68,6 +68,12 @@ const SERVER_PACKAGE_JSON = `{
     "typescript": "^5.8.3",
     "typescript-eslint": "^8.20.0"
   },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "argon2",
+      "better-sqlite3"
+    ]
+  },
   "jest": {
     "moduleFileExtensions": ["js", "json", "ts"],
     "rootDir": ".",
