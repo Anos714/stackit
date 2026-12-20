@@ -7,8 +7,8 @@
 [![Template Health](https://github.com/Anos714/stackit/actions/workflows/template-health.yml/badge.svg)](https://github.com/Anos714/stackit/actions/workflows/template-health.yml)
 
 Opinionated full-stack project scaffolder. Like `create-next-app`, but you pick the
-whole stack — **MERN, PERN, React + Hono + Postgres, Go + Fiber, FastAPI + Next.js,
-NestJS + Next.js** — and get a best-practice monorepo in one command.
+whole stack — **14 production stacks across Node, Bun, Go, Python, Rust, Java, PHP, .NET,
+Ruby & Expo** — and get a best-practice monorepo in one command.
 
 Published as [`create-stackit-app`](https://www.npmjs.com/package/create-stackit-app):
 
@@ -35,14 +35,18 @@ bunx create-stackit-app@latest create my-app --stack mern -y
 | `dotnet-nextjs` | Next.js (App Router) | ASP.NET Core 9 Minimal APIs | PostgreSQL | EF Core, **Scalar OpenAPI**, xUnit |
 | `rails-nextjs` | Next.js (App Router) | Rails 8 API | PostgreSQL | **Solid Queue**, JWT rotation, RSpec |
 
-`fastapi` and `nestjs` are the deepest templates: argon2 hashing, JWT access +
-refresh tokens (rotated and revoked), a protected `/api/auth/me`, migrations,
-tests and lint — and a shared Next.js client that can actually sign up and sign in.
+The 4 classic starters (`mern`, `pern`, `hono-pg`, `go-fiber`) stay fast and minimal.
+The **10 full-auth stacks** (`fastapi`, `nestjs`, `elysia-drizzle`, `go-chi-sqlc`,
+`axum-sqlx`, `expo-api`, `spring-boot`, `laravel`, `dotnet-nextjs`, `rails-nextjs`)
+ship real signup/login, rotating refresh tokens with atomic revocation, protected
+`/api/auth/me`, migrations, automated tests, and a working auth UI (Next.js or Expo).
 Python deps install with `uv` when it is on PATH, falling back to `venv` + `pip`.
 
 ```bash
 bunx create-stackit-app@latest create my-api --stack fastapi -y
 bunx create-stackit-app@latest create nest-api --stack nestjs -y
+bunx create-stackit-app@latest create axum-api --stack axum-sqlx -y
+bunx create-stackit-app@latest create spring-api --stack spring-boot -y
 ```
 
 🌐 **Live site & docs: [stackitcli.vercel.app](https://stackitcli.vercel.app/)**
@@ -57,15 +61,16 @@ Every scaffold is a monorepo, not a pile of files in one folder:
   API with a working demo page.
 - **Production basics** — schema validation on write endpoints, central error handling,
   env files, Docker Compose for the database, and a README that matches the code.
-- **Real auth in the deep templates** — argon2 hashing, JWT access + refresh tokens
-  with rotation and revocation, a guarded `/api/auth/me`, migrations and e2e tests.
+- **Real auth in the 10 full-auth templates** — Argon2/bcrypt hashing, JWT access +
+  refresh tokens with atomic rotation and revocation, a guarded `/api/auth/me`,
+  migrations and automated tests.
 
 ## Requirements
 
-- [Bun](https://bun.sh) >= 1.2 to run the CLI
-- Node >= 20 for the JavaScript/TypeScript stacks
-- Go >= 1.24 for Go + Fiber
-- Python >= 3.11 for FastAPI
+- [Node.js](https://nodejs.org) >= 22.12.0 (or [Bun](https://bun.sh) >= 1.2) to run the CLI
+- Per-stack runtimes: Node >= 20 / Bun >= 1.2 (JS/TS), Go >= 1.24, Python >= 3.11,
+  Rust / Cargo (`axum-sqlx`), Java 21 + Maven (`spring-boot`), PHP 8.3+ + Composer
+  (`laravel`), .NET 9 SDK (`dotnet-nextjs`), Ruby 3.3+ + Bundler (`rails-nextjs`)
 
 The CLI checks these per stack and fails fast with a helpful hint. Full per-stack
 details are in [`cli/README.md`](cli/README.md).

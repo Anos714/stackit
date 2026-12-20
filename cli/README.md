@@ -228,8 +228,8 @@ bun run build      # bun build → dist/stackit
 ## Tech
 
 commander (CLI) · @clack/prompts (interactive UI) · zod (validation) ·
-fs-extra (file writes) · yocto-spinner + picocolors (output). Templates are
-plain TypeScript functions — no template engine, no network at scaffold time.
+yocto-spinner + picocolors (output). Templates are plain TypeScript functions
+using Node built-in `fs/promises` — no template engine, no network at scaffold time.
 
 ## License
 
