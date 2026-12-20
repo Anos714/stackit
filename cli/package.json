@@ -70,14 +70,12 @@
   "dependencies": {
     "@clack/prompts": "^1.7.0",
     "commander": "^15.0.0",
-    "fs-extra": "^11.4.0",
     "picocolors": "^1.1.1",
     "yocto-spinner": "^1.2.2",
     "zod": "^4.4.3"
   },
   "devDependencies": {
-    "@types/bun": "latest",
-    "@types/fs-extra": "^11.0.4"
+    "@types/bun": "^1.4.0"
   },
   "peerDependencies": {
     "typescript": "^5"
