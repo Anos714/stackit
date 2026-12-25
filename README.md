@@ -30,9 +30,16 @@ Give coding agents machine-readable access to every valid stack, flag, and prere
 
 | Endpoint | What it returns |
 | -------- | --------------- |
+| `POST /api/mcp` | Full remote **MCP server** (Streamable HTTP) — `list_stacks`, `get_stack_details`, `recommend_stack`, `build_scaffold_command`, resources & prompt |
 | `GET /llms.txt` | Concise plain-text guide + all 14 stacks |
 | `GET /api/stacks` | Full JSON catalog, flags, and compatibility rules |
 | `GET /api/command?stack=axum-sqlx&name=acme-api&pm=npm` | Validated one-line command, ports, prereqs, and `shareUrl` (`400` + `validOptions` on invalid combos) |
+
+Connect the MCP server to Claude Code:
+
+```bash
+claude mcp add --transport http stackit https://stackitcli.vercel.app/api/mcp
+```
 
 Prompt snippet you can paste into any AI coding agent:
 

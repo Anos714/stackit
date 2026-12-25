@@ -1,6 +1,7 @@
 import { ArrowRight, BookOpen, Terminal } from "lucide-react";
 import Link from "next/link";
 import { CodeBlock } from "./CodeBlock";
+import { ConnectMcpButton } from "./ConnectMcpButton";
 import { CountUp } from "./CountUp";
 import { DownloadStats } from "./DownloadStats";
 import { HeroCommand } from "./HeroCommand";
@@ -84,12 +85,13 @@ export function Hero() {
             </div>
           </Reveal>
 
-          <Reveal delay={400} className="mt-7">
+          <Reveal delay={400} className="relative z-30 mt-7 flex flex-col items-center gap-4">
+            <ConnectMcpButton />
             <DownloadStats />
           </Reveal>
         </div>
 
-        <Reveal delay={410}>
+        <Reveal delay={410} className="relative z-10">
           <HeroStackCombos />
         </Reveal>
 

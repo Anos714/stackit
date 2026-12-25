@@ -22,7 +22,8 @@ import {
   type StackCategory,
   validateAndBuildCommand,
 } from "../lib/cli-catalog";
-import { TechCombo } from "./TechMarks";
+import { ConnectMcpButton } from "./ConnectMcpButton";
+import { TechCombo, TechLogo } from "./TechMarks";
 
 const CATEGORIES: { id: "all" | StackCategory; label: string }[] = [
   { id: "all", label: "All" },
@@ -252,10 +253,11 @@ export function StackBuilder() {
                 >
                   <div className="flex w-full items-center justify-between gap-2">
                     <span
-                      className={`font-display text-sm font-semibold ${
+                      className={`inline-flex items-center gap-2 font-display text-sm font-semibold ${
                         selected ? "text-volt-300" : "text-zinc-100"
                       }`}
                     >
+                      <TechLogo tech={s.backend} className="h-4 w-4 shrink-0" />
                       {s.label}
                     </span>
                     <span
@@ -367,7 +369,7 @@ export function StackBuilder() {
                             ? `Use ${l}`
                             : `${spec.id} only supports ${spec.languages.join(", ")}`
                         }
-                        className={`rounded-lg border px-3 py-1.5 font-mono text-xs transition-all ${
+                        className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 font-mono text-xs transition-all ${
                           active
                             ? "border-volt-400/60 bg-volt-400/15 text-volt-300"
                             : supported
@@ -375,7 +377,8 @@ export function StackBuilder() {
                               : "cursor-not-allowed border-white/5 bg-white/[0.01] text-zinc-700 line-through"
                         }`}
                       >
-                        {l}
+                        <TechLogo tech={l} className="h-3.5 w-3.5 shrink-0" />
+                        <span>{l}</span>
                       </button>
                     );
                   },
@@ -412,7 +415,7 @@ export function StackBuilder() {
                             ? `Use ${r} runtime`
                             : `${spec.id} only supports ${spec.runtimes.join(", ")}`
                         }
-                        className={`rounded-lg border px-3 py-1.5 font-mono text-xs transition-all ${
+                        className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 font-mono text-xs transition-all ${
                           active
                             ? "border-volt-400/60 bg-volt-400/15 text-volt-300"
                             : supported
@@ -420,7 +423,8 @@ export function StackBuilder() {
                               : "cursor-not-allowed border-white/5 bg-white/[0.01] text-zinc-700 line-through"
                         }`}
                       >
-                        {r}
+                        <TechLogo tech={r} className="h-3.5 w-3.5 shrink-0" />
+                        <span>{r}</span>
                       </button>
                     );
                   },
@@ -619,8 +623,11 @@ export function StackBuilder() {
             </Link>
           </div>
           <p className="mt-2 text-xs leading-relaxed text-zinc-400">
-            Let coding agents fetch validated commands directly as JSON:
+            Connect via remote MCP (Claude, Antigravity, Codex, OpenCode, Cursor) or fetch JSON directly:
           </p>
+          <div className="mt-3">
+            <ConnectMcpButton label="Connect MCP" align="right" />
+          </div>
           <div className="mt-2.5 flex items-center gap-2 rounded-lg border border-white/10 bg-black/60 px-3 py-2">
             <code className="min-w-0 flex-1 truncate font-mono text-[11px] text-zinc-300">
               {agentApiUrl}
