@@ -10,8 +10,14 @@ layered API backend, auth, tests, Docker for the DB).
 
 ## 🌐 Live demo & docs
 
-**[stackitcli.vercel.app](https://stackitcli.vercel.app/)** — landing page, stack previews
-and full documentation.
+**[stackitcli.vercel.app](https://stackitcli.vercel.app/)** — landing page, interactive
+**[Stack Builder](https://stackitcli.vercel.app/builder)**, stack previews and full documentation.
+
+### For AI Agents
+
+- Plain-text guide: `https://stackitcli.vercel.app/llms.txt`
+- Stack catalog JSON: `https://stackitcli.vercel.app/api/stacks`
+- Validated command builder: `https://stackitcli.vercel.app/api/command?stack=axum-sqlx&name=acme-api&pm=npm`
 
 Published as [`create-stackit-app`](https://www.npmjs.com/package/create-stackit-app) —
 no install needed:

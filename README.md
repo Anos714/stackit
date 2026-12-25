@@ -16,6 +16,33 @@ Published as [`create-stackit-app`](https://www.npmjs.com/package/create-stackit
 bunx create-stackit-app@latest create my-app --stack mern -y
 ```
 
+![stackit hero with visual stack combinations](docs/screenshots/hero.png)
+
+## 🎛️ Web Stack Builder
+
+Prefer clicking over flags? Use the **[interactive Stack Builder](https://stackitcli.vercel.app/builder)** to pick any of the 14 presets, toggle supported languages/runtimes/package managers and flags (`--no-install`, `--no-git`), share the URL, and copy a single validated CLI command straight into your terminal — zero interactive prompts.
+
+![stackit interactive Web Stack Builder](docs/screenshots/builder.png)
+
+## 🤖 For AI Agents
+
+Give coding agents machine-readable access to every valid stack, flag, and prerequisite so they always emit a valid one-line command:
+
+| Endpoint | What it returns |
+| -------- | --------------- |
+| `GET /llms.txt` | Concise plain-text guide + all 14 stacks |
+| `GET /api/stacks` | Full JSON catalog, flags, and compatibility rules |
+| `GET /api/command?stack=axum-sqlx&name=acme-api&pm=npm` | Validated one-line command, ports, prereqs, and `shareUrl` (`400` + `validOptions` on invalid combos) |
+
+Prompt snippet you can paste into any AI coding agent:
+
+```text
+Read https://stackitcli.vercel.app/llms.txt, pick the best matching stackit
+stack, fetch a validated command from /api/command, and run it.
+```
+
+![stackit For AI Agents docs](docs/screenshots/agents.png)
+
 ## Stacks
 
 | id | frontend | backend | database | highlights |

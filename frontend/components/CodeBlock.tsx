@@ -16,6 +16,7 @@ export function CodeBlock({
 }) {
   const [copied, setCopied] = useState(false);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     return () => {
@@ -23,7 +24,39 @@ export function CodeBlock({
     };
   }, []);
 
-  async function copy() {
+  useEffect(() => {
+    function clearIfInside() {
+      const sel = window.getSelection();
+      if (sel && sel.rangeCount > 0 && rootRef.current?.contains(sel.anchorNode)) {
+        sel.removeAllRanges();
+      }
+      if (rootRef.current?.contains(document.activeElement)) {
+        (document.activeElement as HTMLElement)?.blur();
+      }
+    }
+
+    function onPointerDown(event: PointerEvent) {
+      if (!rootRef.current || rootRef.current.contains(event.target as Node)) return;
+      clearIfInside();
+      setCopied(false);
+    }
+
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        clearIfInside();
+        setCopied(false);
+      }
+    }
+
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, []);
+
+  async function copy(event: React.MouseEvent<HTMLButtonElement>) {
     try {
       await navigator.clipboard.writeText(code);
     } catch {
@@ -35,14 +68,19 @@ export function CodeBlock({
       document.body.removeChild(ta);
     }
     setCopied(true);
+    // Avoid leaving a sticky hover/focus state after pointer clicks.
+    if (event.detail > 0) event.currentTarget.blur();
     if (timerRef.current) clearTimeout(timerRef.current);
     timerRef.current = setTimeout(() => setCopied(false), 1600);
   }
 
   return (
-    <div className="group relative overflow-hidden rounded-xl border border-white/10 bg-black/60">
+    <div
+      ref={rootRef}
+      className="group relative overflow-hidden rounded-xl border border-white/10 bg-black/60 selection:bg-volt-400/25 selection:text-volt-300"
+    >
       {title && (
-        <div className="flex items-center gap-2 border-b border-white/10 px-4 py-2.5">
+        <div className="flex select-none items-center gap-2 border-b border-white/10 px-4 py-2.5">
           <span className="flex gap-1.5" aria-hidden>
             <i className="h-2.5 w-2.5 rounded-full bg-[#ff5f57]" />
             <i className="h-2.5 w-2.5 rounded-full bg-[#febc2e]" />
@@ -56,7 +94,7 @@ export function CodeBlock({
       )}
       <pre
         className={`overflow-x-auto font-mono text-[13px] leading-relaxed text-zinc-200 ${
-          compact ? "px-4 py-3" : "px-4 py-4 sm:px-5"
+          compact ? "px-4 py-3 pr-12" : "px-4 py-4 pr-14 sm:px-5"
         }`}
       >
         <code>{code}</code>
@@ -64,8 +102,8 @@ export function CodeBlock({
       <button
         type="button"
         onClick={copy}
-        aria-label="Copy to clipboard"
-        className="absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-zinc-400 opacity-100 backdrop-blur transition-all hover:border-volt-400/40 hover:text-volt-300 focus:opacity-100 focus:outline-none sm:opacity-0 sm:group-hover:opacity-100"
+        aria-label={copied ? "Copied to clipboard" : "Copy to clipboard"}
+        className="absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-zinc-400 opacity-100 backdrop-blur transition-all hover:border-volt-400/40 hover:text-volt-300 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-volt-400/60 sm:opacity-0 sm:group-hover:opacity-100"
       >
         {copied ? <Check className="h-4 w-4 text-volt-400" /> : <Copy className="h-4 w-4" />}
       </button>

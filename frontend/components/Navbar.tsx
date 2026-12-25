@@ -9,10 +9,10 @@ import { Logo } from "./Logo";
 import { NavbarSponsors } from "./NavbarSponsors";
 
 const LINKS = [
+  { href: "/builder", label: "Builder" },
   { href: "/#stacks", label: "Stacks" },
   { href: "/#features", label: "Features" },
   { href: "/#workflow", label: "Workflow" },
-  { href: "/#faq", label: "FAQ" },
   { href: "/docs", label: "Docs" },
 ];
 
