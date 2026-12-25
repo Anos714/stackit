@@ -15,6 +15,7 @@ const SECTIONS = [
   { id: "quickstart", label: "Quickstart" },
   { id: "commands", label: "Commands & flags" },
   { id: "stacks", label: "Stacks" },
+  { id: "agents", label: "For AI Agents" },
   { id: "structure", label: "Generated structure" },
   { id: "run", label: "Running it" },
   { id: "troubleshooting", label: "Troubleshooting" },
@@ -227,6 +228,30 @@ bunx create-stackit-app@latest create mobile-app --stack expo-api -y`}
                   </div>
                 ))}
               </div>
+            </DocSection>
+
+            <DocSection id="agents" kicker="agents" title="For AI Agents">
+              <p>
+                Give AI coding agents machine-readable access to every valid stack, flag, and
+                prerequisite so they can emit the exact one-line scaffold command without guessing:
+              </p>
+              <CodeBlock
+                title="endpoints"
+                lang="text"
+                code={`GET https://stackitcli.vercel.app/llms.txt
+GET https://stackitcli.vercel.app/api/stacks
+GET https://stackitcli.vercel.app/api/command?stack=axum-sqlx&name=acme-api&pm=npm`}
+              />
+              <p>
+                Invalid combinations return HTTP <code>400</code> with <code>validOptions</code> so
+                agents can self-correct. Prompt snippet you can paste into any coding agent:
+              </p>
+              <CodeBlock
+                title="agent prompt"
+                lang="text"
+                code={`Read https://stackitcli.vercel.app/llms.txt, pick the best matching stackit
+stack, fetch a validated command from /api/command, and run it.`}
+              />
             </DocSection>
 
             <DocSection id="structure" kicker="structure" title="Generated structure">

@@ -41,6 +41,7 @@ export function Footer() {
           <FooterCol
             title="Product"
             links={[
+              ["Stack Builder", "/builder"],
               ["Stacks", "/#stacks"],
               ["Features", "/#features"],
               ["Workflow", "/#workflow"],
@@ -52,6 +53,7 @@ export function Footer() {
             title="Docs"
             links={[
               ["Getting started", "/docs#install"],
+              ["For AI Agents", "/docs#agents"],
               ["Commands & flags", "/docs#commands"],
               ["Generated structure", "/docs#structure"],
               ["Troubleshooting", "/docs#troubleshooting"],

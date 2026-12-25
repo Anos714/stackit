@@ -1,15 +1,36 @@
 "use client";
 
 import { Check, Copy } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 const COMMAND = "bunx create-stackit-app@latest create my-app -y";
 
 /** Hero command bar with an always-visible copy button (touch friendly). */
 export function HeroCommand() {
   const [copied, setCopied] = useState(false);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
 
-  async function copy() {
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+    };
+  }, []);
+
+  useEffect(() => {
+    function onPointerDown(event: PointerEvent) {
+      if (!rootRef.current || rootRef.current.contains(event.target as Node)) return;
+      const sel = window.getSelection();
+      if (sel && sel.rangeCount > 0 && rootRef.current.contains(sel.anchorNode)) {
+        sel.removeAllRanges();
+      }
+      setCopied(false);
+    }
+    document.addEventListener("pointerdown", onPointerDown);
+    return () => document.removeEventListener("pointerdown", onPointerDown);
+  }, []);
+
+  async function copy(event: React.MouseEvent<HTMLButtonElement>) {
     try {
       await navigator.clipboard.writeText(COMMAND);
     } catch {
@@ -21,11 +42,16 @@ export function HeroCommand() {
       document.body.removeChild(ta);
     }
     setCopied(true);
-    setTimeout(() => setCopied(false), 1600);
+    if (event.detail > 0) event.currentTarget.blur();
+    if (timerRef.current) clearTimeout(timerRef.current);
+    timerRef.current = setTimeout(() => setCopied(false), 1600);
   }
 
   return (
-    <div className="mx-auto mt-7 flex w-full max-w-xl items-center gap-2 rounded-xl border border-white/10 bg-black/50 p-1.5 pl-4 backdrop-blur transition-colors focus-within:border-volt-400/40 hover:border-volt-400/30">
+    <div
+      ref={rootRef}
+      className="mx-auto mt-7 flex w-full max-w-xl items-center gap-2 rounded-xl border border-white/10 bg-black/50 p-1.5 pl-4 backdrop-blur transition-colors selection:bg-volt-400/25 selection:text-volt-300 focus-within:border-volt-400/40 hover:border-volt-400/30"
+    >
       <span aria-hidden className="shrink-0 font-mono text-xs text-volt-400">
         $
       </span>

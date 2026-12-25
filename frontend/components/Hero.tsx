@@ -4,6 +4,7 @@ import { CodeBlock } from "./CodeBlock";
 import { CountUp } from "./CountUp";
 import { DownloadStats } from "./DownloadStats";
 import { HeroCommand } from "./HeroCommand";
+import { HeroStackCombos } from "./HeroStackCombos";
 import { Reveal } from "./Reveal";
 
 const STATS: { node: React.ReactNode; label: string }[] = [
@@ -66,11 +67,11 @@ export function Hero() {
           <Reveal delay={360}>
             <div className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">
               <Link
-                href="/docs"
+                href="/builder"
                 className="btn-shine group flex w-full items-center justify-center gap-2 rounded-xl bg-volt-400 px-6 py-3.5 text-[15px] font-semibold text-zinc-950 transition-all hover:shadow-[0_0_40px_rgba(190,242,100,0.4)] sm:w-auto"
               >
                 <Terminal className="h-4 w-4 transition-transform duration-300 group-hover:rotate-[-8deg]" />
-                Scaffold my app
+                Open Stack Builder
                 <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
               </Link>
               <Link
@@ -88,11 +89,15 @@ export function Hero() {
           </Reveal>
         </div>
 
+        <Reveal delay={410}>
+          <HeroStackCombos />
+        </Reveal>
+
         {/* terminal */}
         <Reveal delay={420} className="mx-auto mt-14 max-w-2xl">
           <div className="animate-float">
             <div className="overflow-hidden rounded-2xl border border-white/10 bg-[#0c0c0e]/90 shadow-[0_0_80px_rgba(190,242,100,0.12),0_32px_64px_rgba(0,0,0,0.6)] backdrop-blur transition-colors duration-500 hover:border-volt-400/25">
-              <div className="flex items-center gap-2 border-b border-white/10 px-4 py-3">
+              <div className="flex select-none items-center gap-2 border-b border-white/10 px-4 py-3">
                 <span className="flex gap-1.5" aria-hidden>
                   <i className="h-2.5 w-2.5 rounded-full bg-[#ff5f57]" />
                   <i className="h-2.5 w-2.5 rounded-full bg-[#febc2e]" />
@@ -109,7 +114,7 @@ export function Hero() {
 ✔ Done! nest-api (nestjs, typescript, node)
 $ cd nest-api && npm run dev  # → api :5000 + next :3000`}
                 />
-                <p className="mt-3 font-mono text-xs text-zinc-600">
+                <p className="mt-3 select-none font-mono text-xs text-zinc-600">
                   <span className="animate-blink text-volt-400">▊</span> zero config · prompts when
                   you want them · flags when you don&apos;t
                 </p>
