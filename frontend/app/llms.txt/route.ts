@@ -8,6 +8,7 @@ export function GET() {
     "> Opinionated full-stack project scaffolder CLI — 14 validated production stacks across 9 ecosystems.",
     "",
     "## Machine-Readable Endpoints",
+    `- Remote MCP server (Streamable HTTP): ${SITE_URL}/api/mcp`,
     `- Stack catalog JSON: ${SITE_URL}/api/stacks`,
     `- Command generator JSON: ${SITE_URL}/api/command?stack=<id>&name=<project-name>&pm=<pm>&install=true&git=true`,
     `- Interactive Stack Builder: ${SITE_URL}/builder`,

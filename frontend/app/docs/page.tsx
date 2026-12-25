@@ -230,22 +230,40 @@ bunx create-stackit-app@latest create mobile-app --stack expo-api -y`}
               </div>
             </DocSection>
 
-            <DocSection id="agents" kicker="agents" title="For AI Agents">
+            <DocSection id="agents" kicker="agents" title="For AI Agents &amp; MCP">
               <p>
-                Give AI coding agents machine-readable access to every valid stack, flag, and
-                prerequisite so they can emit the exact one-line scaffold command without guessing:
+                Connect the full remote <strong>stackit MCP server</strong> (Streamable HTTP) to
+                Claude, Antigravity, Codex, OpenCode, or Cursor — or query the REST endpoints
+                directly:
               </p>
               <CodeBlock
                 title="endpoints"
                 lang="text"
-                code={`GET https://stackitcli.vercel.app/llms.txt
-GET https://stackitcli.vercel.app/api/stacks
-GET https://stackitcli.vercel.app/api/command?stack=axum-sqlx&name=acme-api&pm=npm`}
+                code={`POST https://stackitcli.vercel.app/api/mcp          # MCP server (4 tools, 2 resources, 1 prompt)
+GET  https://stackitcli.vercel.app/llms.txt
+GET  https://stackitcli.vercel.app/api/stacks
+GET  https://stackitcli.vercel.app/api/command?stack=axum-sqlx&name=acme-api&pm=npm`}
               />
               <p>
-                Invalid combinations return HTTP <code>400</code> with <code>validOptions</code> so
-                agents can self-correct. Prompt snippet you can paste into any coding agent:
+                MCP tools exposed: <code>list_stacks</code>, <code>get_stack_details</code>,{" "}
+                <code>recommend_stack</code>, and <code>build_scaffold_command</code>. Resources:{" "}
+                <code>stackit://catalog</code>, <code>stackit://llms.txt</code>. Prompt:{" "}
+                <code>scaffold_app</code>.
               </p>
+              <CodeBlock
+                title="Claude Code CLI"
+                lang="bash"
+                code={`claude mcp add --transport http stackit https://stackitcli.vercel.app/api/mcp`}
+              />
+              <CodeBlock
+                title="Antigravity / Cursor mcp.json"
+                lang="json"
+                code={`{
+  "mcpServers": {
+    "stackit": { "serverUrl": "https://stackitcli.vercel.app/api/mcp" }
+  }
+}`}
+              />
               <CodeBlock
                 title="agent prompt"
                 lang="text"

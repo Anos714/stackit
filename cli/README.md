@@ -13,8 +13,9 @@ layered API backend, auth, tests, Docker for the DB).
 **[stackitcli.vercel.app](https://stackitcli.vercel.app/)** — landing page, interactive
 **[Stack Builder](https://stackitcli.vercel.app/builder)**, stack previews and full documentation.
 
-### For AI Agents
+### For AI Agents & MCP
 
+- Remote MCP server (Streamable HTTP): `https://stackitcli.vercel.app/api/mcp`
 - Plain-text guide: `https://stackitcli.vercel.app/llms.txt`
 - Stack catalog JSON: `https://stackitcli.vercel.app/api/stacks`
 - Validated command builder: `https://stackitcli.vercel.app/api/command?stack=axum-sqlx&name=acme-api&pm=npm`
